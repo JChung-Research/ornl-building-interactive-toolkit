@@ -15,7 +15,7 @@ building unit:
     local timezone: US/Eastern
     building type: Small office
     operator: Mike
-    image: https://digipedia.tudelft.nl/app/uploads/2024/06/HBRoomSetup_Image_00.jpg
+    image: https://raw.githubusercontent.com/ibpsa/project1-boptest/v0.9.0/testcases/bestest_air/doc/images/Schematic.png   # BOPTEST documentation, linked (not copied)
     description: The building is a single room based on the BESTEST Case 900 model definition. The floor dimensions are 6m x 8m and the floor-to-ceiling height is 2.7m. There are four exterior walls facing the cardinal directions and a flat roof. The walls facing east-west have the short dimension. The south wall contains two windows, each 3m wide and 2m tall. The use of the building is assumed to be a two-person office with a light load density.
     zone point names*:
         supplyairsetpoint: SupplyAirSetpoint
@@ -102,7 +102,7 @@ building unit:
     local timezone: US/Eastern
     building type: Small office
     operator: Rick
-    image: https://digipedia.tudelft.nl/app/uploads/2024/06/HBRoomSetup_Image_00.jpg
+    image: https://raw.githubusercontent.com/ibpsa/project1-boptest/v0.9.0/testcases/bestest_hydronic/doc/images/SingleZoneResidentialHydronic_Schematic.png   # BOPTEST documentation, linked (not copied)
     description: The building is a single room based on the BESTEST Case 900 model definition. The floor dimensions are 6m x 8m and the floor-to-ceiling height is 2.7m. There are four exterior walls facing the cardinal directions and a flat roof. The walls facing east-west have the short dimension. The south wall contains two windows, each 3m wide and 2m tall. The use of the building is assumed to be a two-person office with a light load density.
     zone point names*:
         supplyheatersetpoint: SupplyHeaterSetpoint
