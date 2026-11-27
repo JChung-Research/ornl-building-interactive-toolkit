@@ -11,10 +11,7 @@ ENV NO_PROXY=${NO_PROXY}
 # build output type
 ENV BUILD_OUTPUT=standalone
 
-# prisma engines provided locally
-ENV PRISMA_QUERY_ENGINE_LIBRARY=./lib/linux-musl-openssl-3.0.x/libquery_engine.so.node
-ENV PRISMA_SCHEMA_ENGINE_BINARY=./lib/linux-musl-openssl-3.0.x/schema-engine
-ENV PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1
+# prisma engines are downloaded by `prisma generate` (binaryTargets in prisma/schema.prisma)
 # may be necessary for proxy with self signed cert
 RUN npm config set strict-ssl false
 
@@ -22,8 +19,8 @@ RUN npm config set strict-ssl false
 RUN echo "http://dl-cdn.alpinelinux.org/alpine/v3.20/main" > /etc/apk/repositories && \
     echo "http://dl-cdn.alpinelinux.org/alpine/v3.20/community" >> /etc/apk/repositories
 
-# used for healthcheck and starting services
-RUN apk add --no-cache curl
+# curl: healthcheck and starting services; openssl: required by the Prisma engines on Alpine
+RUN apk add --no-cache curl openssl
 
 # setup yarn
 RUN corepack enable
@@ -46,6 +43,9 @@ RUN yarn install
 
 # Rebuild the source code only when needed
 FROM base AS builder
+# Build-time only (not stored in the image): set NODE_TLS_REJECT_UNAUTHORIZED=0 in web-app/.env when a TLS-intercepting
+# proxy blocks the Prisma engine download during `yarn compile`.
+ARG NODE_TLS_REJECT_UNAUTHORIZED
 WORKDIR /app
 COPY --from=deps /app/node_modules/ ./node_modules/
 COPY . .
@@ -83,7 +83,6 @@ RUN mkdir .next
 # https://nextjs.org/docs/advanced-features/output-file-tracing
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/lib ./lib
 
 EXPOSE 3000
 ENV PORT 3000
