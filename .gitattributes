@@ -1,0 +1,10 @@
+# Line endings for files that run, are rewritten or are compared byte for byte inside Linux containers.
+# They must stay LF in every checkout: Git for Windows checks text files out with CRLF by default
+# (core.autocrlf=true), and a CRLF shell script fails in a container ("set: Illegal option -").
+# web-app/.gitattributes has the rules for the web application.
+*.sh                                              text eol=lf
+# Agent install scripts (run by middleware/start.sh) and the VOLTTRON settings (rewritten by `configure`)
+middleware/scripts/upgrade_*                      text eol=lf
+middleware/middleware_config/config               text eol=lf
+# Converter reference outputs that BOPTEST_EXAMPLE.md step 8 compares byte for byte
+configuration-converter/quickstart/**/*.config    text eol=lf
