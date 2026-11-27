@@ -159,7 +159,7 @@ docker compose --env-file web-app/.env logs ui | tail -n 20
 
 Open <http://localhost:3000>. Log in as `test-admin@example.com` with the password from step 3.2.
 
-Use exactly `http://localhost:3000`, not a host name or LAN address. The session cookie is marked `Secure`, and browsers accept such a cookie over plain HTTP only from `localhost`. From another address the login appears to succeed, but the session is lost.
+Use exactly `http://localhost:3000`, not a host name or LAN address. The session cookie is marked `Secure`, and browsers accept such a cookie over plain HTTP only from `localhost`.
 
 
 **What you should see:**

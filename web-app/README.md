@@ -27,7 +27,7 @@ The operator-facing web application of the **ORBIT** platform — a configuratio
 
 Because the container env files take their values from `web-app/.env`, run Compose from the repository root as `docker compose --env-file web-app/.env …`, or set `COMPOSE_ENV_FILES=web-app/.env`. Without it, those values are empty. `include: env_file:` does not help here: it was tested both at the root and inside `web-app/docker-compose.yml`.
 
-Three values in `web-app/.env` have consequences elsewhere:
+Three settings have consequences elsewhere:
 - **`DATABASE_PASSWORD`** is also placed into `DATABASE_URL`, so use letters and digits only.
 - **`CONFIG_USERNAME`/`CONFIG_PASSWORD`** must stay `admin`/`admin`, the UI gateway's fixed demo login. Otherwise Room Control changes get HTTP 401.
 - **`AUTHENTICATE=true`** (in `docker/.env.app`) turns on session checks. The session cookie is `Secure`, so open the app as `http://localhost:<APP_PORT>`.
