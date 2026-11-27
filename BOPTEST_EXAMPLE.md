@@ -232,9 +232,8 @@ BOPTEST already runs 10 times faster than wall-clock time (see *How the cases ru
 | `TIME_STEP` | Seconds the clock advances for each reading received | `60` |
 
 - **Choosing the step.**
-  - The two cases share the clock, and each posts a reading every 30 s, so the clock advances by 2 × `TIME_STEP` every 30 s.
-  - `TIME_STEP=150` keeps pace with BOPTEST's 300 s of simulated time per 30 s.
-  - The November 2025 gateway advanced 10 min per reading when its accelerator was on; `TIME_STEP=600` does the same.
+  - The two cases share the clock, and each posts a reading every 30 s, so the clock should advance by 2 × `TIME_STEP` every 30 s.
+  - `TIME_STEP=150` should then keep pace with BOPTEST's 300 s of simulated time per 30 s.
 - **How to set them.** The `ui` service does not take these variables from your shell or from `web-app/.env`. Create a local file `docker-compose.override.yml` next to `docker-compose.yml`. Compose reads it automatically, and git lists it as untracked:
 
   ```yaml
