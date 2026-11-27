@@ -67,7 +67,12 @@ On every heartbeat (30 s in the BOPTEST example), the agent calls `POST /advance
 - **`BOPTEST_URL`** (environment variable of the `middleware` service) overrides the `url` in the agent configs. For example, `BOPTEST_URL=http://host.docker.internal:8040` reaches a BOPTEST on another port.
 - **`host.docker.internal`** reaches the host on Docker Desktop and, through `extra_hosts: host-gateway`, on Linux too.
 - **Public service.** `BOPTEST_URL=http://api.boptest.net` uses the public BOPTEST service instead of a local one; see `../BOPTEST_EXAMPLE.md`, step 2.
-- **Timestamps.** The UI gateway stamps every reading with the wall-clock time, in UTC. It does not use BOPTEST's simulation time.
+- **Timestamps.** The UI gateway stamps every reading in UTC and evaluates the occupancy schedules at that time. It chooses the clock as follows:
+  - **BOPTEST time.** If the posted data carry BOPTEST's `time` (seconds since 1 January of `BOPTEST_SIM_YEAR`, default the current year), the reading gets that simulated time. The `control_init` path does not send it: the Interface agent forwards only the configured data points, and `time` is not one of them.
+  - **Stepped clock.** Otherwise, with `TIME_ACCELERATOR` above 1, the clock advances by `TIME_STEP` seconds (default 60) for every reading received. The clock is shared by all cases.
+  - **Wall clock.** Otherwise, the default, the reading gets the wall-clock time.
+
+  These are environment variables of the `ui` service; see `../BOPTEST_EXAMPLE.md`, *Accelerated time*.
 
 ### Point mapping (`ui_config/data_mapping.json`)
 

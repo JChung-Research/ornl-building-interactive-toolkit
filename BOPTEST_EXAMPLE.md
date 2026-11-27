@@ -222,6 +222,32 @@ docker compose --env-file web-app/.env logs --tail 20 ui
 
 **How the cases run.** Each Interface agent selects its BOPTEST test case, starts the scenario `peak_heat_day` with the `highly_dynamic` price profile, and then advances the simulation by 300 s every 30 s. Simulated time therefore runs 10 times faster than wall-clock time.
 
+### Accelerated time (optional)
+
+BOPTEST already runs 10 times faster than wall-clock time (see *How the cases run*). The UI gateway, however, stamps the readings with the wall-clock time by default, and it evaluates the occupancy schedule at that time. To let ORBIT's clock run fast as well, switch on the gateway's stepped clock. That clock advances by a fixed step for every reading the gateway receives.
+
+| Variable (service `ui`) | Effect | Default |
+|---|---|---|
+| `TIME_ACCELERATOR` | Any value above 1 switches the stepped clock on. | `1` (wall clock) |
+| `TIME_STEP` | Seconds the clock advances for each reading received | `60` |
+
+- **Choosing the step.**
+  - The two cases share the clock, and each posts a reading every 30 s, so the clock advances by 2 × `TIME_STEP` every 30 s.
+  - `TIME_STEP=150` keeps pace with BOPTEST's 300 s of simulated time per 30 s.
+  - The November 2025 gateway advanced 10 min per reading when its accelerator was on; `TIME_STEP=600` does the same.
+- **How to set them.** The `ui` service does not take these variables from your shell or from `web-app/.env`. Create a local file `docker-compose.override.yml` next to `docker-compose.yml`. Compose reads it automatically, and git lists it as untracked:
+
+  ```yaml
+  services:
+    ui:
+      environment:
+        TIME_ACCELERATOR: "10"
+        TIME_STEP: "150"
+  ```
+
+  Then recreate the gateway with `docker compose --env-file web-app/.env up -d ui`.
+- **Start.** The clock starts at the gateway's start time and then runs ahead of the wall clock.
+
 ## 6. Log in and look at the dashboards
 
 Open <http://localhost:3000>. Log in as `test-admin@example.com` with the password from step 3.2.
