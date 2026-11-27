@@ -10,21 +10,21 @@ This guide test-deploys the whole ORBIT system with two BOPTEST test cases. BOPT
 You only need **Docker**: Python, Node.js and the build tools all run inside containers.
 
 **How this guide was tested.**
-- **Windows 11 (amd64), Docker 29.9.2, Compose v5.6.1:** the whole guide was followed on a fresh clone, using only this guide. The check (step 7) passed 6/6 twice: once on the first start, and again after `down -v` and a rebuild without cache.
+- **Windows 11 (amd64), Docker 29.9.2, Compose v5.6.1:** the whole guide was followed on a fresh clone, using only this guide. The check (step 7) passed 6/6 three times: on the first start, after `down -v` and a rebuild without cache, and after 77 min of running.
 - **macOS (Apple Silicon), Docker 29.9.3, Compose v5.7.0:** steps 3, 4 and 8, and the configuration and middleware build in step 5, were also run.
 
-**Time needed.** Measured on the Windows test machine, with Docker's base images already downloaded.
+**Time needed.** Measured on the Windows test machine, with Docker's base images already downloaded. The total is that of a rebuild without Docker's cache.
 
 | Phase | Time |
 |---|---|
 | Step 3, `configure` | 4 s |
-| Step 4, UI build | about 2.5 min (157–158 s). It downloads its packages every time, so a rebuild without cache takes the same. |
-| Step 5, `docker compose build` | about 4.5 min (277–283 s) |
-| Step 5, `docker compose up -d` | 15 s. The agents are installed about 1.5 min later. |
-| First data from BOPTEST | about 2 min after `up` when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
-| Step 7, the check | about 2 min once data flow (128 s); 6–9 min right after a first start (367–518 s) |
-| **Steps 3–7 in total** | **about 16 min** |
-| Charts with a useful history | after 30–60 min of running |
+| Step 4, UI build | about 2.5 min (142–161 s). Unchanged sources come from Docker's cache in about a second. |
+| Step 5, `docker compose build` | about 4.5 min without Docker's cache (273 s); about 3 min with it (172 s) |
+| Step 5, `docker compose up -d` | 14 s |
+| First data from BOPTEST | about 70 s after `up` (69 s) when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
+| Step 7, the check | about 4 min right after a first start (248 s: about 2 min waiting for data, then the checks); about 2 min once data flow (129 s) |
+| **Steps 3–7 in total** | **about 11–12 min** (681 s = 4 + 142 + 273 + 14 + 248 s) |
+| Charts with a useful history | after 30–60 min of running, and after each room's settings have been saved once (see [step 6](#6-log-in-and-look-at-the-dashboards)) |
 
 The first download of the base images, and of BOPTEST with option A, adds to this, depending on your network. The times were measured with option A (a local BOPTEST).
 
@@ -127,6 +127,8 @@ The check in step 7 also calls `GET /version`.
 cp web-app/.env.example web-app/.env
 ```
 
+On Windows, git checks out `web-app/.env.example` with CRLF line endings, so the copy has them too. Docker Compose reads the file either way. If you edit it with a script, do not anchor patterns on the end of the line.
+
 Open `web-app/.env` and set `DATABASE_PASSWORD` to a new value of **letters and digits only**:
 - the value is also placed into a database URL, so characters such as `@ : / ? #` would break it;
 - choose it before the first start. Postgres stores it in its data volume when it starts for the first time. Changing it later needs `docker compose --env-file web-app/.env down -v`, which deletes the web app's database, before the next start.
@@ -174,6 +176,14 @@ docker build -f web-app/web-client/Dockerfile.build --output type=local,dest=web
 
 This writes `web-app/web-server/public/index.html`, `static/` and the other assets.
 
+**Building again.** Each build adds a new `static/js/main.<hash>.js` and keeps the old ones, and step 5 copies all of them into the web server image. That is harmless. For a clean tree, delete the folder `static` before you build again, and keep `public/README.md`:
+
+```bash
+rm -rf web-app/web-server/public/static        # PowerShell: Remove-Item -Recurse -Force web-app/web-server/public/static
+```
+
+The check in step 7 prints the bundle that `index.html` uses.
+
 ## 5. Build and start ORBIT
 
 Pass `--env-file web-app/.env` on every `docker compose` command for the ORBIT stack. The web application's container settings take their values from that file; without it they are empty and the web app cannot start. Instead of passing the option, you can set `COMPOSE_ENV_FILES=web-app/.env` once in the shell.
@@ -185,7 +195,10 @@ docker compose --env-file web-app/.env build
 docker compose --env-file web-app/.env up -d
 ```
 
-`build` takes about 4.5 min and `up -d` about 15 s.
+`build` takes 3–4.5 min and `up -d` about 15 s.
+
+- **Run `up -d` only if `build` succeeded.** After a failed `build`, `up -d` still starts, from any older images with the same names, for example those of an earlier clone run under the same project name `orbit`. Nothing in its output says so.
+- **Networks that intercept TLS.** There `build` can stop at `yarn compile` of the `services` target with `self-signed certificate in certificate chain`; see [Networks that intercept TLS](#networks-that-intercept-tls).
 
 **What starts:**
 - **Postgres and Redis**, plus a one-shot `init` container that runs the database migrations.
@@ -202,7 +215,7 @@ docker compose --env-file web-app/.env logs middleware | grep installed      # P
 docker compose --env-file web-app/.env logs --tail 20 ui
 ```
 
-- **Middleware log.** About 1.5 min after `up`, it shows `installed 4 agent(s)`. `start.sh` waits 30 s for VOLTTRON, then installs the Interface/Recv agent pair for each test case.
+- **Middleware log.** Within about 1.5 min after `up`, it shows `installed 4 agent(s)`. `start.sh` waits 30 s for VOLTTRON, then installs the Interface/Recv agent pair for each test case.
 - **UI gateway log.** Once BOPTEST answers, it prints lines starting with `Writing.. bestest_air` and `Writing.. bestest_hydronic` every 30 s. This is usually within about 2 min.
   - Right after `up` the log shows only the gateway's start-up lines, which is normal.
   - The data can start **up to 15 min late** if an earlier ORBIT run used BOPTEST in the last 15 min (see [BOPTEST workers stay busy](#boptest-workers-stay-busy)).
@@ -221,35 +234,43 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
 - **Overview** shows the two BOPTEST buildings:
   - as tiles (Layout → *Grid tile*) or as a sortable, filterable list (Layout → *List*);
   - each tile shows BOPTEST's schematic of the test case;
-  - *View* (tiles) or the link button (list) opens that room in the Dashboard.
-- **Dashboard** lists the *Building Units*: a tab for the campus (*BOPTEST*) and a card for each building (*BESTEST-Air*, *BESTEST-Hydronic*). Each card has an **Auto Refresh** switch for its sensor data.
-  - **Select a room.** Each BOPTEST building has one room: `bestest_air` or `bestest_hydronic`.
-  - **Room Info:** the room's details and description, and its image. The image is BOPTEST's HVAC schematic of the test case, linked from BOPTEST's documentation and not stored in this repository.
-  - **Room Monitoring:** three *Room Detail Charts*, generated from the `chart configs` blocks of `examples/boptest/boptest_YAML-config.yml`.
+  - *View* (tiles) or the link button (list) opens the Dashboard and scrolls to that building.
+- **Dashboard** lists the *Building Units*. First comes the row of campus tabs. With this configuration it has a single tab, *BOPTEST*, tagged *2 bldgs*. Below it is a card for each building (*BESTEST-Air*, *BESTEST-Hydronic*), each with an **Auto Refresh** switch for its sensor data. Most panels start collapsed.
+  - **Select a room,** then press **Enter**. Each BOPTEST building has one room: `bestest_air` or `bestest_hydronic`.
+  - **Room Info** opens after *Enter*. It shows the room's details and description, and its image. The image is BOPTEST's HVAC schematic of the test case, linked from BOPTEST's documentation and not stored in this repository.
+  - **Room Monitoring** opens with the caret on its right. It has two *Room Detail Charts* per room, generated from the `chart configs` blocks of `examples/boptest/boptest_YAML-config.yml`:
 
-    | Case | Chart 1 (line) | Chart 2 | Chart 3 |
-    |---|---|---|---|
-    | Air | zone air temperature with the heating and cooling setpoints | box plot: zone air temperature | scatter plot: zone air temperature against heating power |
-    | Hydronic | operative heating and cooling setpoints, with heating power on a second axis | scatter plot: operative temperature against heating power | box plot: operative temperature |
-
+    | Case | Chart 1 (line) | Chart 2 |
+    |---|---|---|
+    | Air | heating and cooling setpoints and zone air temperature (°F), with cooling power (W) on a second axis | box plot: zone air temperature by hour of day, occupied and unoccupied |
+    | Hydronic | operative heating and cooling setpoints and operative temperature (°F), with CO₂ (ppm) on a second axis | scatter plot: CO₂ against heating power, occupied and unoccupied |
   - **Room Control** holds four parts:
-    - *Setpoints*, with these sliders:
+    - *Setpoints* opens when you click it. It has these sliders:
 
       | Case | Sliders |
       |---|---|
       | Air | Supply Air Temperature Setpoint; Zone Air Temperature Setpoint (the heating–cooling range); Unoccupied Zone Temperature; Fan Control Signal as Air Mass Flow Rate |
       | Hydronic | Supply Temperature Setpoint of the Heater; Zone Operative Temperature Setpoint; Unoccupied Zone Temperature; Control Signal for the Stage of the Pump |
 
-      The sliders show the values stored in the web application, not the live BOPTEST values. After you save, the new value reaches BOPTEST within about a minute.
-    - *Occupancy Schedules*, with the weekly schedule: 08:00–18:00 Monday to Friday, unoccupied at weekends.
+      - The sliders show the values stored in the web application, not the live BOPTEST values.
+      - **Save writes the room's whole stored set,** not only the slider you moved. In our test, the first Save in the Air room changed the fan, which nobody had touched, from 0 to the stored *Fan Control Signal*.
+      - The new values reach BOPTEST within about a minute (51–55 s in our tests).
+      - BOPTEST accepts a Hydronic *Supply Temperature Setpoint of the Heater* of 68 °F or more (its input `oveTSetSup_u` has a minimum of 293.15 K). The slider goes down to 60 °F. For a lower value BOPTEST uses, and reports, 68 °F.
+    - *Occupancy Schedules*, with the configured weekly schedule: 08:00–17:00 Monday to Friday, unoccupied at weekends. Its label shows the current status.
     - *Holidays*.
     - *Temporary Occupancy*.
-  - **Building-level panels.** Above the room, an administrator such as `test-admin@example.com` also sees *Building Info*, *Building Monitoring* (an aggregated chart and a room comparison) and *Building Control*. Plain users see only the room.
+  - **Building-level panels.** Above the room, an administrator such as `test-admin@example.com` also sees *Building Info*, *Building Monitoring* (an aggregated chart and a room comparison) and *Building Control*. They start collapsed, and their charts stay empty ("Select one or more variable above to display a chart.") until you choose variables. Plain users such as `test-user@example.com` see only the room.
 
 **Things to expect:**
-- **Empty charts at first.** The charts can stay empty for a minute or two after you open the page, until the first poll with a time window.
-- **Box plots** group the values by hour of day. Separate colours for occupied and unoccupied periods appear only once the data cover both. After the first hour you see a single box.
-- **History.** The charts show a useful history after 30–60 minutes of running.
+- **Charts fill within about 60 s.** A timer reads the data once a minute, so the room charts are empty for up to 60 s after you open the page.
+- **Occupancy depends on the clock.** The configuration sets `local timezone: UTC` and occupied hours 08:00–17:00 Monday to Friday. Two parts of ORBIT apply a schedule, each on its own clock:
+  - The **status label** next to *Occupancy Schedules* applies the schedule in your browser's time zone.
+  - The **middleware** decides occupancy for the data: which setpoints go to BOPTEST, and the `Occupancy` values that group the box and scatter plots. It uses the time zone America/New_York for both cases and does not read `local timezone`.
+  - **Until a room's settings have been saved once,** the middleware also uses its own defaults instead of the configured ones: occupied 06:30–18:00 Monday to Friday, with setpoints of 60 °F (heating) and 80 °F (cooling) at all times. To apply the configured setpoints and schedule, change a value in the room's Room Control and press Save. You can then set the value back and save again.
+
+  So at night or at the weekend the data are unoccupied throughout, and the label can differ from the data by a few hours. The box plot shows hours 6 to 20 of your browser's clock only, so at night it can be empty. All of this is expected, not a fault of your setup.
+- **Box plots** group the values by hour of day and by occupancy. Separate occupied and unoccupied boxes appear only once the data cover both.
+- **History.** The charts show a useful history after 30–60 minutes of running, once each room's settings have been saved (see above).
 
 ## 7. Run the automatic check
 
@@ -268,23 +289,28 @@ docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run -
 
 - **BOPTEST URL.** The check uses `http://host.docker.internal:8000`, or `BOPTEST_URL` if you set it in step 2. Set it again in a new shell.
 - **Network.** The check joins the network `orbit_default`, which is the network of the Compose project `orbit` started in step 5. If you started ORBIT under another project name (`COMPOSE_PROJECT_NAME` in `web-app/.env`, or `-p`), set `ORBIT_NETWORK=<project>_default`.
-- **Runtime.** About 2 min once data are flowing; 6–9 min right after a first start, most of it waiting for the first data.
+- **Runtime.** About 4 min right after a first start, half of it waiting for the first data; about 2 min once data are flowing.
 - **Waiting limit.** The check waits up to 15 min for data. If BOPTEST's workers are still busy (step 5), wait until the gateway log shows `Writing..` lines before you start it, or set `WAIT_MINUTES=30`.
 
-**Output of a test run.** This is from a Windows test run (fresh clone, first start); there BOPTEST was on port 8040, and your values will differ:
+**Output of a test run.** This is from a Windows test run (fresh clone, first start); there BOPTEST was on port 8040. The latest values depend on when the check runs. For example, `Occupancy` and the zone setpoints follow the middleware's schedule (step 6), so your values will differ:
 
 ```
 [PASS] BOPTEST reachable: http://host.docker.internal:8040/version -> 200 {"status":200,"message":"Queried the version number successfully.","payload":{"v
-[PASS] bestest_air: readings in InfluxDB: 44 values in the last 15 min; latest: CoolingPowerConsumption=0.00, HeatingPowerConsumption=0.00, Occupancy=0.00, SupplyAirSetpoint=53.60, SupplyAirflowRate=-0.00, SupplyFanPowerConsumption=0.00, SupplyFanSpeed=0.00, ZoneAirCoolingSetpoint=80.00, ZoneAirHeatingSetpoint=60.00, ZoneAirTemperature=70.96, ZoneCo2Concentration=422.12
-[PASS] bestest_hydronic: readings in InfluxDB: 27 values in the last 15 min; latest: ControlStagePump=0.00, HeatingPowerConsumption=0.00, Occupancy=0.00, PumpPowerConsumption=0.00, SupplyHeaterSetpoint=68.00, ZoneCo2Concentration=688.53, ZoneOperativeCoolingSetpoint=80.00, ZoneOperativeHeatingSetpoint=60.00, ZoneOperativeTemperature=70.39
-[PASS] bestest_air: command round trip: SupplyAirSetpoint 53.6 -> 55.6 °F written via http://ui:8443/gs; BOPTEST reported 55.60 °F back
+  waiting for InfluxDB data (InfluxDBClientError)
+  waiting for data: {'bestest_air': 0, 'bestest_hydronic': 0}
+  waiting for InfluxDB data (InfluxDBClientError)
+  waiting for data: {'bestest_air': 0, 'bestest_hydronic': 0}
+  waiting for data: {'bestest_air': 11, 'bestest_hydronic': 9}
+  waiting for data: {'bestest_air': 22, 'bestest_hydronic': 18}
+[PASS] bestest_air: readings in InfluxDB: 33 values in the last 15 min; latest: CoolingPowerConsumption=0.00, HeatingPowerConsumption=0.00, Occupancy=1.00, SupplyAirSetpoint=69.80, SupplyAirflowRate=-0.00, SupplyFanPowerConsumption=0.00, SupplyFanSpeed=0.00, ZoneAirCoolingSetpoint=80.00, ZoneAirHeatingSetpoint=60.00, ZoneAirTemperature=70.96, ZoneCo2Concentration=422.12
+[PASS] bestest_hydronic: readings in InfluxDB: 27 values in the last 15 min; latest: ControlStagePump=1.00, HeatingPowerConsumption=0.00, Occupancy=1.00, PumpPowerConsumption=12.25, SupplyHeaterSetpoint=68.00, ZoneCo2Concentration=690.12, ZoneOperativeCoolingSetpoint=80.00, ZoneOperativeHeatingSetpoint=60.00, ZoneOperativeTemperature=70.34
+[PASS] bestest_air: command round trip: SupplyAirSetpoint 69.8 -> 71.8 °F written via http://ui:8443/gs; BOPTEST reported 71.80 °F back
 [PASS] bestest_hydronic: command round trip: SupplyHeaterSetpoint 68.0 -> 70.0 °F written via http://ui:8443/gs; BOPTEST reported 70.00 °F back
-[PASS] web UI served: GET / -> 200; static/js/main.51620c7a.js -> 200
-
+[PASS] web UI served: GET / -> 200; static/js/main.5f7f838b.js -> 200
 6/6 checks passed
 ```
 
-**What you may see before that.** Before the first data, the check prints `waiting for InfluxDB data (InfluxDBClientError)`, because the databases are created with the first write. Then it prints lines such as `waiting for data: {'bestest_air': 22, 'bestest_hydronic': 9}`.
+**The `waiting` lines.** Before the first data, the check prints `waiting for InfluxDB data (InfluxDBClientError)`, because the databases are created with the first write. Then it counts the readings that have arrived, until there are at least 20 per case.
 
 The exit code is 0 when every check passes and 1 otherwise.
 
@@ -370,7 +396,7 @@ On corporate networks that replace TLS certificates, downloads inside the build 
 | Step 2 (BOPTEST web image) | BOPTEST's web image installs Node.js with NodeSource's setup script, and that download fails. A local Compose override that builds BOPTEST's `web` service from the `node:16-bullseye` image (which already has Node.js) worked on the test machine. It changes only your local BOPTEST build. |
 | Step 3 (`configure`) and step 7 (`check`) | Set `PIP_TRUSTED_HOST` to `pypi.org files.pythonhosted.org` before running (`export PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"`, or `$env:PIP_TRUSTED_HOST = ...` in PowerShell). |
 | Step 4 (UI build) | Add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false`. |
-| Step 5 (web server images) | Set `NODE_TLS_REJECT_UNAUTHORIZED=0` in `web-app/.env`. Behind an HTTP proxy, also set `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` there. |
+| Step 5 (web server images) | Set `NODE_TLS_REJECT_UNAUTHORIZED=0` in `web-app/.env`. Without it, `docker compose build` stops at `yarn compile` of the `services` target with `Error: request to https://binaries.prisma.sh/... failed, reason: self-signed certificate in certificate chain`. Behind an HTTP proxy, also set `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` there. |
 | Step 8 (`docker run`) | Add `-e PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` to the `docker run` command. A variable set in your shell does not reach the container. |
 
 Turn these off again on a normal network: they disable certificate checks.
@@ -387,7 +413,7 @@ Turn these off again on a normal network: they disable certificate checks.
 
 ### The first build is slow
 
-The first build downloads several GB of images and packages. It compiles the React client and the Next.js server, and installs Python packages in the middleware images. With the base images already present, the UI build took about 2.5 min and `docker compose build` about 4.5 min, with or without Docker's cache. The UI build downloads its packages every time.
+The first build downloads several GB of images and packages. It compiles the React client and the Next.js server, and installs Python packages in the middleware images. With the base images already present, the UI build took about 2.5 min, and `docker compose build` about 4.5 min without Docker's cache and 3 min with it. The UI build downloads its packages again whenever its sources change.
 
 ### No data in the dashboards or the check
 
