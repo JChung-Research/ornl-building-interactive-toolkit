@@ -9,16 +9,35 @@ This guide test-deploys the whole ORBIT system with two BOPTEST test cases. BOPT
 
 You only need **Docker**: Python, Node.js and the build tools all run inside containers.
 
+**How this guide was tested.**
+- **Windows 11 (amd64), Docker 29.9.2, Compose v5.6.1:** the whole guide was followed on a fresh clone, using only this guide. The check (step 7) passed 6/6 twice: once on the first start, and again after `down -v` and a rebuild without cache.
+- **macOS (Apple Silicon), Docker 29.9.3, Compose v5.7.0:** steps 3, 4 and 8, and the configuration and middleware build in step 5, were also run.
+
+**Time needed.** Measured on the Windows test machine, with Docker's base images already downloaded.
+
+| Phase | Time |
+|---|---|
+| Step 3, `configure` | 4 s |
+| Step 4, UI build | about 2.5 min (157–158 s). It downloads its packages every time, so a rebuild without cache takes the same. |
+| Step 5, `docker compose build` | about 4.5 min (277–283 s) |
+| Step 5, `docker compose up -d` | 15 s. The agents are installed about 1.5 min later. |
+| First data from BOPTEST | about 2 min after `up` when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
+| Step 7, the check | about 2 min once data flow (128 s); 6–9 min right after a first start (367–518 s) |
+| **Steps 3–7 in total** | **about 16 min** |
+| Charts with a useful history | after 30–60 min of running |
+
+The first download of the base images and of BOPTEST adds to this, depending on your network.
+
 ---
 
 ## 0. Prerequisites
 
 | Item | Version | Notes |
 |---|---|---|
-| Docker Engine or Docker Desktop | with BuildKit (the default since Docker 23) | |
-| Docker Compose | v2.20 or later | The `include:` directive needs 2.20. Check with `docker compose version`. |
-| git | any | |
-| Disk | about 15 GB free | |
+| Docker Engine or Docker Desktop | with BuildKit (the default since Docker 23) | Tested with 29.9.2 and 29.9.3. |
+| Docker Compose | v2.20 or later | The `include:` directive needs 2.20. Check with `docker compose version`. Tested with v5.6.1 and v5.7.0. |
+| git | any | Clone with git, so that the repository's `.gitattributes` keeps the scripts that run in Linux containers with LF line endings, also on Windows. |
+| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB; Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 100 MB per hour of running. |
 | Memory | 8 GB or more for Docker | The web-server and client builds are the largest consumers. |
 | Network | internet access during the first build | npm, PyPI, Docker Hub and GitHub |
 
@@ -29,12 +48,15 @@ You only need **Docker**: Python, Node.js and the build tools all run inside con
 | Port | Used by | Change in |
 |---|---|---|
 | 3000 | ORBIT web application | `APP_PORT` in `web-app/.env` |
-| 5432 | ORBIT Postgres (published for debugging) | `DATABASE_PORT` in `web-app/.env` |
-| BOPTEST web port | BOPTEST REST API | the BOPTEST Compose file |
+| 5432 | ORBIT Postgres (published for debugging). Often already taken by a local Postgres. | `DATABASE_PORT` in `web-app/.env` |
+| 8000 | BOPTEST REST API (BOPTEST's default) | BOPTEST's Compose file. Then set `BOPTEST_URL` (step 2). |
 
 The UI gateway, InfluxDB and the VOLTTRON container are not published on the host.
 
-All commands below run from the root of the ORBIT clone. Commands for bash/zsh are shown; on Windows PowerShell, set environment variables with `$env:NAME = "value"` instead of `export NAME=value`.
+**Shell.** All commands run from the root of the ORBIT clone. They are written for bash or zsh, and most also run unchanged in Windows PowerShell: `docker`, `git`, `cd` and `cp` (an alias of `Copy-Item`) behave the same. The differences in PowerShell:
+- set a variable with `$env:NAME = "value"` instead of `export NAME=value`;
+- use `curl.exe` instead of `curl`, and `Select-String` instead of `grep`;
+- step 8 has a separate PowerShell version.
 
 ## 1. Get the code
 
@@ -43,32 +65,37 @@ git clone --branch v0.0.1 https://github.com/JChung-Research/ornl-building-inter
 cd ornl-building-interactive-toolkit
 ```
 
+The tag `v0.0.1` exists once the release is published. Before that, use `--branch release/v0.0.1`.
+
 ## 2. Start BOPTEST
 
-Replace `<BOPTEST_TAG>` with the BOPTEST release you use, and `<BOPTEST_PORT>` with the host port of its `web` service.
+**BOPTEST version.** This guide was tested with BOPTEST `1.0.0-dev`, a development version, not a release.
+
+Replace `<BOPTEST_TAG>` with the BOPTEST release you use.
 
 ```bash
 git clone --branch <BOPTEST_TAG> https://github.com/ibpsa/project1-boptest.git ../project1-boptest
 cd ../project1-boptest
 docker compose up -d --scale worker=2 web worker provision
-cd -
+cd ../ornl-building-interactive-toolkit
 ```
 
 - **Two workers.** ORBIT runs both test cases at the same time, and each BOPTEST worker runs one test case.
 - **First start.** `provision` loads the test cases into BOPTEST. Wait until it has exited (`docker compose ps -a` in the BOPTEST folder).
-- **Check the API.** From the host:
+- **Building the web image.** If BOPTEST's web image fails to build on your network, see [Networks that intercept TLS](#networks-that-intercept-tls).
+- **Check the API.** BOPTEST's web API listens on host port 8000. In PowerShell, write `curl.exe`:
 
 ```bash
-curl http://localhost:<BOPTEST_PORT>/version
+curl http://localhost:8000/version
 ```
 
-Then tell ORBIT where BOPTEST is. Containers reach the host as `host.docker.internal`:
+`examples/boptest/boptest_YAML-config.yml` already points ORBIT at this port, as `http://host.docker.internal:8000`; containers reach the host as `host.docker.internal`. So with BOPTEST's default port there is nothing else to set.
+
+If you run BOPTEST on another port, tell ORBIT, both before step 5 and before step 7:
 
 ```bash
-export BOPTEST_URL=http://host.docker.internal:<BOPTEST_PORT>
+export BOPTEST_URL=http://host.docker.internal:8040        # PowerShell: $env:BOPTEST_URL = "http://host.docker.internal:8040"
 ```
-
-`examples/boptest/boptest_YAML-config.yml` names `http://host.docker.internal:8000`. `BOPTEST_URL` overrides that URL in the middleware and in the checker, so you never need to edit the YAML for a different port.
 
 ## 3. Configure ORBIT for the two BOPTEST cases
 
@@ -78,13 +105,15 @@ export BOPTEST_URL=http://host.docker.internal:<BOPTEST_PORT>
 cp web-app/.env.example web-app/.env
 ```
 
-Open `web-app/.env`. Set `DATABASE_PASSWORD` to a new value of letters and digits only. It is used only inside this stack, but it is also placed into a database URL, so characters such as `@ : / ? #` would break it.
+Open `web-app/.env` and set `DATABASE_PASSWORD` to a new value of **letters and digits only**:
+- the value is also placed into a database URL, so characters such as `@ : / ? #` would break it;
+- choose it before the first start. Postgres stores it in its data volume when it starts for the first time. Changing it later needs `docker compose --env-file web-app/.env down -v`, which deletes the web app's database, before the next start.
 
-Leave the other values as they are. In particular, keep `CONFIG_USERNAME=admin` and `CONFIG_PASSWORD=admin`. They are the UI gateway's fixed demo login, which is reachable only inside the Compose network. With any other value, setpoint changes made in the dashboard are rejected (HTTP 401).
+Leave the other values as they are. In particular, keep `CONFIG_USERNAME=admin` and `CONFIG_PASSWORD=admin`. They are the UI gateway's fixed demo login, and the gateway is reachable only inside the Compose network. With any other value, setpoint changes made in the dashboard are rejected (HTTP 401).
 
 **3.2 Choose the login password (optional).** The users who can log in are defined in `examples/boptest/boptest_YAML-config.yml` under `web server → system users`. All of them have the placeholder password `ChAnGe_ThIs_PaSsWoRd_0x2E`. Change it there now if you like.
 
-**3.3 Run the configuration converter.** It turns `boptest_YAML-config.yml` into the files each service reads:
+**3.3 Run the configuration converter.** It turns `boptest_YAML-config.yml` into the files each service reads.
 
 ```bash
 docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run --rm configure
@@ -101,25 +130,24 @@ It writes:
 | `middleware/scripts/upgrade_{interface,rec}_bestest_*` | the middleware image (agent install scripts) |
 | `middleware/middleware_config/config` | the middleware image (VOLTTRON platform settings) |
 
-It prints the 14 files it generated, then the copies, and ends with:
+It prints the 14 files it generated, then the 13 copies, and ends with:
 
 ```
 'generated/middleware/scripts/upgrade_rec_bestest_hydronic' -> '/repo/middleware/scripts/upgrade_rec_bestest_hydronic'
 --- done
 ```
 
-The generated agent configurations use the topics `devices/BOPTEST/bestest_air/...` and `devices/BOPTEST/bestest_hydronic/...`.
+- **Topics.** The generated agent configurations use `devices/BOPTEST/bestest_air/...` and `devices/BOPTEST/bestest_hydronic/...`.
+- **`git status` stays clean.** The two tracked files in the list hold exactly what `configure` generates, also on Windows.
 
 > Run `configure` **before** step 5. The agent configurations and the UI settings are built into the images. If you change the YAML later, run `configure` again, then repeat steps 4 and 5.
 
 ## 4. Build the operator UI
 
-The operator UI is a React application. This step builds it in a container and copies the static files into the web server:
+The operator UI is a React application. This step builds it in a container and copies the static files into the web server, which takes about 2.5 min:
 
 ```bash
-docker build -f web-app/web-client/Dockerfile.build \
-  --output type=local,dest=web-app/web-server/public \
-  web-app/web-client
+docker build -f web-app/web-client/Dockerfile.build --output type=local,dest=web-app/web-server/public web-app/web-client
 ```
 
 This writes `web-app/web-server/public/index.html`, `static/` and the other assets.
@@ -128,12 +156,14 @@ This writes `web-app/web-server/public/index.html`, `static/` and the other asse
 
 Pass `--env-file web-app/.env` on every `docker compose` command for the ORBIT stack. The web application's container settings take their values from that file; without it they are empty and the web app cannot start. Instead of passing the option, you can set `COMPOSE_ENV_FILES=web-app/.env` once in the shell.
 
-Run these commands in the shell where you exported `BOPTEST_URL` (step 2). Otherwise the middleware uses the YAML's `http://host.docker.internal:8000`. Instead of exporting it, you can also add the line `BOPTEST_URL=...` to `web-app/.env`.
+If you set `BOPTEST_URL` in step 2, run these commands in that shell. Alternatively, add the line `BOPTEST_URL=...` to `web-app/.env`.
 
 ```bash
 docker compose --env-file web-app/.env build
 docker compose --env-file web-app/.env up -d
 ```
+
+`build` takes about 4.5 min and `up -d` about 15 s.
 
 **What starts:**
 - **Postgres and Redis**, plus a one-shot `init` container that runs the database migrations.
@@ -146,12 +176,14 @@ The device-server containers for real buildings are behind the Compose profile `
 
 ```bash
 docker compose --env-file web-app/.env ps
-docker compose --env-file web-app/.env logs middleware | grep -E "install|installed"
-docker compose --env-file web-app/.env logs ui | tail -n 20
+docker compose --env-file web-app/.env logs middleware | grep installed      # PowerShell: ... | Select-String installed
+docker compose --env-file web-app/.env logs --tail 20 ui
 ```
 
-- **Middleware log:** within a few minutes of the start, it should show `installed 4 agent(s)`. `start.sh` waits 30 s for VOLTTRON, then installs the Interface/Recv agent pair for each test case.
-- **UI gateway log:** it prints `Writing.. bestest_air` and `Writing.. bestest_hydronic` every 30 s.
+- **Middleware log.** About 1.5 min after `up`, it shows `installed 4 agent(s)`. `start.sh` waits 30 s for VOLTTRON, then installs the Interface/Recv agent pair for each test case.
+- **UI gateway log.** Once BOPTEST answers, it prints lines starting with `Writing.. bestest_air` and `Writing.. bestest_hydronic` every 30 s. This is usually within about 2 min.
+  - Right after `up` the log shows only the gateway's start-up lines, which is normal.
+  - The data can start **up to 15 min late** if an earlier ORBIT run used BOPTEST in the last 15 min (see [BOPTEST workers stay busy](#boptest-workers-stay-busy)).
 
 **How the cases run.** Each Interface agent selects its BOPTEST test case, starts the scenario `peak_heat_day` with the `highly_dynamic` price profile, and then advances the simulation by 300 s every 30 s. Simulated time therefore runs 10 times faster than wall-clock time.
 
@@ -159,27 +191,39 @@ docker compose --env-file web-app/.env logs ui | tail -n 20
 
 Open <http://localhost:3000>. Log in as `test-admin@example.com` with the password from step 3.2.
 
-Use exactly `http://localhost:3000`, not a host name or LAN address. The session cookie is marked `Secure`, and browsers accept such a cookie over plain HTTP only from `localhost`.
-
+Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or a LAN address. The session cookie is marked `Secure`, and browsers accept such a cookie over plain HTTP only from `localhost`; from another address the login fails.
 
 **What you should see:**
 
-- **Overview.** The two BOPTEST buildings appear as tiles and in a sortable list.
-- **BESTEST Air dashboard:**
-  - Room Info shows the building description.
-  - Room Monitoring shows three charts:
-    - a line chart of zone air temperature with the heating and cooling setpoints;
-    - a box plot of zone air temperature, split into occupied and unoccupied;
-    - a scatter plot of heating power against zone air temperature.
-  - Room Control has controls for supply fan speed, supply air setpoint and the zone cooling and heating setpoints.
-- **BESTEST Hydronic dashboard:**
-  - Room Monitoring shows three charts:
-    - a line chart of the operative heating and cooling setpoints with heating power;
-    - a scatter plot of heating power against operative temperature;
-    - a box plot of operative temperature.
-  - Room Control has controls for the pump stage, the supply heater setpoint and the operative cooling and heating setpoints, plus the configured weekly schedule (08:00–18:00 on weekdays).
+- **Home** shows a short description of this release.
+- **Overview** shows the two BOPTEST buildings:
+  - as tiles (Layout → *Grid tile*) or as a sortable, filterable list (Layout → *List*);
+  - with an image placeholder.
+- **Dashboard:** open *BOPTEST* → *BESTEST-Air* (or *BESTEST-Hydronic*), then the zone panel (`bestest_air` or `bestest_hydronic`). It has three parts:
+  - **Building information and Building Description:** campus, building, building type, system, operator, time zone and the description from the YAML.
+  - **Controllers:**
+    - *Setpoints* holds the sliders:
 
-The charts come from the `chart configs` blocks in `examples/boptest/boptest_YAML-config.yml`. They need some history before they fill; allow at least 30–60 minutes of running.
+      | Case | Sliders |
+      |---|---|
+      | Air | Supply Air Temperature Setpoint; Zone Air Temperature Setpoint (the heating–cooling range); Unoccupied Zone Temperature; Fan Control Signal as Air Mass Flow Rate |
+      | Hydronic | Supply Temperature Setpoint of the Heater; Zone Operative Temperature Setpoint; Unoccupied Zone Temperature; Control Signal for the Stage of the Pump |
+
+      The sliders show the values stored in the web application, not the live BOPTEST values. After you save, the new value reaches BOPTEST within about a minute.
+    - *Occupancy Schedules* shows the weekly schedule: 08:00–18:00 Monday to Friday, unoccupied at weekends.
+    - *Holidays* and *Temporary Occupancy* complete the list.
+  - **Data Monitoring:** three *Zone-Level Charts*, generated from the `chart configs` blocks of `examples/boptest/boptest_YAML-config.yml`.
+
+    | Case | Chart 1 (line) | Chart 2 | Chart 3 |
+    |---|---|---|---|
+    | Air | zone air temperature with the heating and cooling setpoints | box plot: zone air temperature | scatter plot: zone air temperature against heating power |
+    | Hydronic | operative heating and cooling setpoints, with heating power on a second axis | scatter plot: operative temperature against heating power | box plot: operative temperature |
+
+**Things to expect:**
+- **Empty charts at first.** The charts stay empty for one to two minutes after you open a zone, because the page sends its time window with the second poll.
+- **The first reading** of every series is −459.67 °F (0 K). In the line charts it shows as a ramp from the bottom of the plot at the left edge.
+- **Box plots** group the values by hour of day. Separate colours for occupied and unoccupied periods appear only once the data cover both. After the first hour you see a single box.
+- **History.** The charts show a useful history after 30–60 minutes of running.
 
 ## 7. Run the automatic check
 
@@ -196,49 +240,60 @@ It runs in a helper container on the ORBIT network:
 docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run --rm check
 ```
 
-- **BOPTEST URL.** The check uses the `BOPTEST_URL` from step 2. Export it again if you are in a new shell.
+- **BOPTEST URL.** The check uses `http://host.docker.internal:8000`, or `BOPTEST_URL` if you set it in step 2. Set it again in a new shell.
 - **Network.** The check joins the network `orbit_default`, which is the network of the Compose project `orbit` started in step 5. If you started ORBIT under another project name (`COMPOSE_PROJECT_NAME` in `web-app/.env`, or `-p`), set `ORBIT_NETWORK=<project>_default`.
-- **Runtime.** It takes a few minutes, at most about 30.
+- **Runtime.** About 2 min once data are flowing; 6–9 min right after a first start, most of it waiting for the first data.
+- **Waiting limit.** The check waits up to 15 min for data. If BOPTEST's workers are still busy (step 5), wait until the gateway log shows `Writing..` lines before you start it, or set `WAIT_MINUTES=30`.
 
-**Expected output** (values will differ):
+**Output of a test run.** This is from a Windows test run (fresh clone, first start); there BOPTEST was on port 8040, and your values will differ:
 
 ```
-[PASS] BOPTEST reachable: http://host.docker.internal:<BOPTEST_PORT>/version -> 200 ...
-[PASS] bestest_air: readings in InfluxDB: ... values in the last 15 min; latest: ...
-[PASS] bestest_hydronic: readings in InfluxDB: ... values in the last 15 min; latest: ...
-[PASS] bestest_air: command round trip: SupplyAirSetpoint ... -> ... °F written via http://ui:8443/gs; BOPTEST reported ... °F back
-[PASS] bestest_hydronic: command round trip: SupplyHeaterSetpoint ... -> ... °F written via http://ui:8443/gs; BOPTEST reported ... °F back
-[PASS] web UI served: GET / -> 200; static/js/main.<hash>.js -> 200
+[PASS] BOPTEST reachable: http://host.docker.internal:8040/version -> 200 {"status":200,"message":"Queried the version number successfully.","payload":{"v
+[PASS] bestest_air: readings in InfluxDB: 44 values in the last 15 min; latest: CoolingPowerConsumption=0.00, HeatingPowerConsumption=0.00, Occupancy=0.00, SupplyAirSetpoint=53.60, SupplyAirflowRate=-0.00, SupplyFanPowerConsumption=0.00, SupplyFanSpeed=0.00, ZoneAirCoolingSetpoint=80.00, ZoneAirHeatingSetpoint=60.00, ZoneAirTemperature=70.96, ZoneCo2Concentration=422.12
+[PASS] bestest_hydronic: readings in InfluxDB: 27 values in the last 15 min; latest: ControlStagePump=0.00, HeatingPowerConsumption=0.00, Occupancy=0.00, PumpPowerConsumption=0.00, SupplyHeaterSetpoint=68.00, ZoneCo2Concentration=688.53, ZoneOperativeCoolingSetpoint=80.00, ZoneOperativeHeatingSetpoint=60.00, ZoneOperativeTemperature=70.39
+[PASS] bestest_air: command round trip: SupplyAirSetpoint 53.6 -> 55.6 °F written via http://ui:8443/gs; BOPTEST reported 55.60 °F back
+[PASS] bestest_hydronic: command round trip: SupplyHeaterSetpoint 68.0 -> 70.0 °F written via http://ui:8443/gs; BOPTEST reported 70.00 °F back
+[PASS] web UI served: GET / -> 200; static/js/main.51620c7a.js -> 200
 
 6/6 checks passed
 ```
+
+**What you may see before that.** Before the first data, the check prints `waiting for InfluxDB data (InfluxDBClientError)`, because the databases are created with the first write. Then it prints lines such as `waiting for data: {'bestest_air': 22, 'bestest_hydronic': 9}`.
 
 The exit code is 0 when every check passes and 1 otherwise.
 
 ## 8. Brick example: model `bldg27`
 
-This case needs only the converter. Run it in a scratch folder, so that nothing is written into the clone:
+This case needs only the converter. Run it in a scratch folder outside the clone, so that nothing is written into it.
+
+**bash or zsh:**
 
 ```bash
 mkdir -p /tmp/orbit-case2
 cp configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml /tmp/orbit-case2/
 curl -fsSL -o /tmp/orbit-case2/bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
 shasum -a 256 /tmp/orbit-case2/bldg27.ttl        # or: sha256sum
-docker run --rm \
-  -v "$PWD/configuration-converter:/converter:ro" \
-  -v /tmp/orbit-case2:/work -w /work \
-  python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
-```
-
-Then compare the output with the committed reference output:
-
-```bash
+docker run --rm -v "$PWD/configuration-converter:/converter:ro" -v /tmp/orbit-case2:/work -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
 diff -r /tmp/orbit-case2/unit configuration-converter/quickstart/brick_bldg27/unit && echo identical
 ```
 
-This prints `identical`: the converter writes its output in a fixed order, so the 17 files match the committed ones byte for byte.
+**Windows PowerShell:**
 
-**Checksum.** The guide was tested on 2026-11-27 on Windows and on macOS. Both times `bldg27.ttl` was 34,085 bytes with SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432`.
+```powershell
+$work = "$env:TEMP\orbit-case2"
+New-Item -ItemType Directory -Force $work | Out-Null
+Copy-Item configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml $work
+curl.exe -fsSL -o "$work\bldg27.ttl" https://brickschema.org/ttl/mortar/bldg27.ttl
+(Get-FileHash "$work\bldg27.ttl" -Algorithm SHA256).Hash
+docker run --rm -v "${PWD}\configuration-converter:/converter:ro" -v "${work}:/work" -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
+$new = Get-ChildItem "$work\unit" | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
+$ref = Get-ChildItem configuration-converter/quickstart/brick_bldg27/unit | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
+if (Compare-Object $new $ref) { "different" } else { "identical" }
+```
+
+Both print `identical`. The converter writes its output in a fixed order, so the 17 files match the committed ones byte for byte.
+
+**Checksum.** The guide was tested on 2026-11-27 on Windows and on macOS. Both times `bldg27.ttl` was 34,085 bytes with SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432`. PowerShell prints the same value in capitals.
 
 **Expected result:**
 - The converter writes 17 files `unit/config_Campus-bldg27-<zone>.config`, one for each VAV zone served by AHU `AC07`.
@@ -249,23 +304,34 @@ The Brick model is maintained by the Brick consortium and may change. If the che
 ## 9. Stop and clean up
 
 ```bash
-docker compose --env-file web-app/.env down -v           # ORBIT containers, network and named volumes
-(cd ../project1-boptest && docker compose down -v)       # BOPTEST
+docker compose --env-file web-app/.env down -v      # ORBIT containers, network and named volumes
+cd ../project1-boptest
+docker compose down -v                              # BOPTEST
+cd ../ornl-building-interactive-toolkit
 ```
 
-**Files the steps left in the clone.** Bind mounts and generated files are not removed by `down -v`:
+**`down -v` keeps the InfluxDB data.** InfluxDB writes into the folder `middleware/influxdb-data/`, a bind mount, and `down -v` does not remove it. A second run then shows the old readings next to the new ones; the check looks at the last 15 min only, so it is not affected. For a clean second run, delete the folder after `down -v`:
+
+```bash
+rm -rf middleware/influxdb-data          # Linux: sudo rm -rf …   PowerShell: Remove-Item -Recurse -Force middleware\influxdb-data
+```
+
+**BOPTEST tests outlive ORBIT.** Stopping ORBIT does not stop the BOPTEST tests it started. BOPTEST ends them after 15 min without requests, or when BOPTEST itself is stopped.
+
+**Files the steps left in the clone.** All of these are ignored by git:
 
 | Path | Created by |
 |---|---|
-| `middleware/influxdb-data/` | InfluxDB data (step 5) |
-| `middleware/certs/` | the gateway's self-signed certificate (step 5) |
-| `web-app/docker/certs/` | the web app's local certificates (step 5) |
+| `middleware/influxdb-data/` | InfluxDB data (step 5); about 100 MB per hour of running |
+| `middleware/certs/`, `web-app/docker/certs/` | local certificates (step 5); may be empty |
+| `examples/boptest/generated/` | `configure` (step 3): the converter's raw output |
+| `configuration-converter/utils/__pycache__/` | `configure` (step 3): Python bytecode |
 | `web-app/configs/*.config`, `middleware/agent_config/*_bestest_*`, `middleware/scripts/upgrade_*_bestest_*`, `web-app/web-client/.env_client` | `configure` (step 3) |
 | everything in `web-app/web-server/public/` except `README.md` | the UI build (step 4) |
 
-All of these are ignored by git. List them with `git clean -ndX` (a dry run), then remove what you no longer need. Note that `git clean -fdX` would also delete `web-app/.env`. On Linux, the InfluxDB folder belongs to root: `sudo rm -rf middleware/influxdb-data`.
+List them with `git clean -ndX` (a dry run), then remove what you no longer need. Note that `git clean -fdX` would also delete `web-app/.env`.
 
-`configure` also rewrites two tracked files: `web-app/docker/init/20211103151730-system-user.json` and `middleware/middleware_config/config`. The repository holds exactly what `configure` generates from `boptest_YAML-config.yml`, so `git status` stays clean. They change only if you edit the YAML, for example the passwords in step 3.2; restore them with `git checkout -- <file>`. Every other file that steps 3–5 write is ignored by git.
+**Tracked files.** `configure` also rewrites two tracked files, `web-app/docker/init/20211103151730-system-user.json` and `middleware/middleware_config/config`. They hold exactly what `configure` generates from `boptest_YAML-config.yml`, so `git status` stays clean. They change only if you edit the YAML, for example the passwords in step 3.2; restore them with `git checkout -- <file>`.
 
 ## Troubleshooting
 
@@ -275,10 +341,11 @@ On corporate networks that replace TLS certificates, downloads inside the build 
 
 | Step | What to set |
 |---|---|
-| Step 3 (`configure`) and step 7 (`check`) | `export PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` before running |
-| Step 4 (UI build) | add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false` |
-| Step 5 (web server images) | set `NODE_TLS_REJECT_UNAUTHORIZED=0` in `web-app/.env`. Behind an HTTP proxy, also set `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` there. |
-| BOPTEST images | follow BOPTEST's own instructions. The web image downloads Node.js from NodeSource. |
+| Step 2 (BOPTEST web image) | BOPTEST's web image installs Node.js with NodeSource's setup script, and that download fails. A local Compose override that builds BOPTEST's `web` service from the `node:16-bullseye` image (which already has Node.js) worked on the test machine. It changes only your local BOPTEST build. |
+| Step 3 (`configure`) and step 7 (`check`) | Set `PIP_TRUSTED_HOST` to `pypi.org files.pythonhosted.org` before running (`export PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"`, or `$env:PIP_TRUSTED_HOST = ...` in PowerShell). |
+| Step 4 (UI build) | Add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false`. |
+| Step 5 (web server images) | Set `NODE_TLS_REJECT_UNAUTHORIZED=0` in `web-app/.env`. Behind an HTTP proxy, also set `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` there. |
+| Step 8 (`docker run`) | Add `-e PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` to the `docker run` command. A variable set in your shell does not reach the container. |
 
 Turn these off again on a normal network: they disable certificate checks.
 
@@ -290,13 +357,11 @@ Turn these off again on a normal network: they disable certificate checks.
 
 ### Port already in use
 
-`Bind for 0.0.0.0:3000 failed: port is already allocated` (or 5432) means another program is using the port. Change `APP_PORT` or `DATABASE_PORT` in `web-app/.env` and run step 5 again. For BOPTEST, change the host side of its `web` port mapping and update `BOPTEST_URL`.
+`Bind for 0.0.0.0:3000 failed: port is already allocated` (or 5432) means another program is using the port. Port 5432 is often taken by a local Postgres. Change `APP_PORT` or `DATABASE_PORT` in `web-app/.env` and run step 5 again. For BOPTEST, change the host side of its `web` port mapping and set `BOPTEST_URL` (step 2).
 
 ### The first build is slow
 
-The first build downloads several GB of images and packages. It compiles the React client and the Next.js server, and installs Python packages in the middleware images.
-
-Later builds reuse Docker's cache.
+The first build downloads several GB of images and packages. It compiles the React client and the Next.js server, and installs Python packages in the middleware images. With the base images already present, the UI build took about 2.5 min and `docker compose build` about 4.5 min, with or without Docker's cache. The UI build downloads its packages every time.
 
 ### No data in the dashboards or the check
 
@@ -305,14 +370,23 @@ Later builds reuse Docker's cache.
 | `BOPTEST reachable` fails | `BOPTEST_URL`, and `curl` from step 2. |
 | BOPTEST is reachable from the host but not from containers | On Linux, `host.docker.internal` is the Docker bridge gateway. A port that BOPTEST publishes only on `127.0.0.1` is not reachable there. Publish it on all interfaces, or use the host's LAN address in `BOPTEST_URL`. |
 | The middleware log shows `installed 0 agent(s)` | `configure` did not run before `docker compose build`. Run step 3, then step 5 again. |
-| http://localhost:3000 is blank or 404, or `web UI served` fails | step 4 did not run before `docker compose build`, so `web-app/web-server/public/` holds only its README. Run step 4, then step 5 again. |
-| The gateway log shows `No point-mapping file` | the `ui` image was built from an incomplete checkout. Rebuild it. |
-| `readings` pass but `command round trip` fails | the middleware log, for errors from `/advance`. |
+| The gateway log shows only its start-up lines for several minutes | BOPTEST's workers are still busy with an earlier run's tests. Wait up to 15 min; see the next section. |
+| http://localhost:3000 is blank or 404, or `web UI served` fails | Step 4 did not run before `docker compose build`, so `web-app/web-server/public/` holds only its README. Run step 4, then step 5 again. |
+| The gateway log shows `No point-mapping file` | The `ui` image was built from an incomplete checkout. Rebuild it. |
+| `readings` pass but `command round trip` fails | The middleware log, for errors from `/advance`. |
 
 ### BOPTEST workers stay busy
 
-Each start of the middleware selects a new BOPTEST test for each case. Tests from a previous run occupy the workers until BOPTEST stops them, and with two workers a restarted ORBIT can wait for free workers. Restart BOPTEST, or start it with more workers (`--scale worker=4`).
+- **Why it happens.** Each start of the middleware selects a new BOPTEST test for each case. BOPTEST ends a test only after **15 minutes without requests**, and stopping ORBIT, even with `down -v`, does not stop it.
+- **The effect.** With two workers, an ORBIT start within 15 min of the previous stop waits until the old tests have timed out. The test run measured delays of about 4.5 and 7 min; the first data arrived right after the old tests ended.
+- **What to do.** Wait, restart BOPTEST, or start it with more workers (`--scale worker=4`).
 
 ### Login fails
 
-The users are seeded from `web-app/docker/init/20211103151730-system-user.json` when the `services` container starts. If you changed the YAML after the first start, run step 3 again and restart `services`. The seed runs again when the file's modification time changes.
+- **Wrong address.** Open the app as `http://localhost:3000` (step 6). Other addresses lose the `Secure` session cookie.
+- **Users not seeded yet.** The users are seeded from `web-app/docker/init/20211103151730-system-user.json` when the `services` container starts. If you changed the YAML after the first start, run step 3 again and restart `services`. The seed runs again when the file's modification time changes.
+- **Database password changed.** If the `init` or `services` log shows `P1000` (authentication failed), `DATABASE_PASSWORD` in `web-app/.env` was changed after the database was created. Restore the old value, or remove the database with `docker compose --env-file web-app/.env down -v` and start again.
+
+### `configure` stops with `set: Illegal option -`
+
+The scripts in your copy have Windows (CRLF) line endings. A git clone of this repository keeps them LF on every platform, through `.gitattributes`. This error appears with files copied without git, or edited by a tool that converted them. Clone again with git.
