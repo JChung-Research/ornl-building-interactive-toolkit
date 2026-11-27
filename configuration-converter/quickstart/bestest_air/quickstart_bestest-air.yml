@@ -113,7 +113,7 @@ web client:
 volttron:
   config directory path: "./"
   vip address: tcp://127.0.0.1:23921
-  instance name: "central_frp"
+  instance name: "orbit"
   message bus: zmq
 
   agent info*: 
@@ -122,7 +122,7 @@ volttron:
       id: bestest_air
       class: control_init
       url: http://api.boptest.net
-      hearbeat period: 5
+      heartbeat period: 30
       data point:
         fcu_oveTSup_u:
           type: float
