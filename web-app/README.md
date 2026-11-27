@@ -14,14 +14,50 @@ The operator-facing web application of the **ORBIT** platform — a configuratio
 **Data path:** the client sends control inputs to the server (API); the server mediates with the [middleware](../middleware/), persists configuration, users, and logs in **Postgres**, and buffers recent sensor/actuator data in a short-term **InfluxDB** store.
 
 
-## Run
+## Configuration files
 
-The whole platform normally runs as one Compose project from the repository root.
-This component needs its own env file:
+| File | Tracked | Purpose |
+|---|---|---|
+| `.env.example` → copy to `.env` | the template | Settings for this machine: project name, `APP_PORT`, the database password, proxy and TLS options, `COMPOSE_PROFILES`, the UI-gateway URLs and credentials (`CONFIG_*`), and the building units to load (`SETUP_FILES`). `.env` itself is never committed. |
+| `docker/.env.app`, `.env.services`, `.env.init`, `.env.database` | yes | Environment of each container. They contain no secrets; every value is either fixed or taken from `.env` (`${VAR}`). |
+| `docker/init/*.json` | yes | Seed data loaded by the `services` container at start, such as the login users (`20211103151730-system-user.json`, written by the converter). |
+| `configs/*.config` | no | Building-unit configs written by the converter, mounted read-only into `services` as `/app/configs`. |
+| `web-client/.env` | yes | Build-time defaults for the UI (`REACT_APP_*`). |
+| `web-client/.env_client` | no | The converter's web-client settings. They override `.env` during the UI build. |
+
+Because the container env files take their values from `web-app/.env`, run Compose from the repository root as `docker compose --env-file web-app/.env …`.
+
+## Building the UI
+
+The web server serves the operator UI as static files from `web-server/public/`. `web-client/Dockerfile.build` builds them in Docker, so you need no Node.js on the host:
 
 ```bash
-cp web-app/.env.example web-app/.env     # set DATABASE_PASSWORD, COMPOSE_PROFILES, …
-docker compose up -d                     # from the repo root
+docker build -f web-app/web-client/Dockerfile.build \
+  --output type=local,dest=web-app/web-server/public \
+  web-app/web-client
+```
+
+- **Settings.** The build uses `web-client/.env`, overridden by `web-client/.env_client` if the converter has written one (copied in as `.env.production.local`).
+- **TLS-intercepting networks.** Add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false`.
+- **Order.** Build the UI **before** `docker compose build`, because the `app` image copies `web-server/public/` at build time.
+
+## Ports
+
+| Host port | Service | Setting |
+|---|---|---|
+| 3000 | `app` (UI and API) | `APP_PORT` |
+| 5432 | `database` (Postgres, for debugging) | `DATABASE_PORT`. Containers always use 5432 internally. |
+| 81, 443, 8080 | `proxy` (Traefik), only with `COMPOSE_PROFILES=proxy` | `TRAEFIK_PORT` for the dashboard |
+
+The web server reaches the middleware's UI gateway inside the Compose network at `http://ui:8443` (`CONFIG_AUTH_URL`, `CONFIG_API_URL`). The gateway is not published on the host.
+
+## Run
+
+The whole platform normally runs as one Compose project from the repository root. See [`../BOPTEST_EXAMPLE.md`](../BOPTEST_EXAMPLE.md) for the complete sequence: converter, UI build, build and start.
+
+```bash
+cp web-app/.env.example web-app/.env                  # set DATABASE_PASSWORD
+docker compose --env-file web-app/.env up -d          # from the repo root
 ```
 
 To run just the web application:
@@ -30,6 +66,8 @@ To run just the web application:
 cd web-app
 docker compose up -d                     # uses web-app/docker/ via the include wrapper
 ```
+
+Without the middleware, the dashboards show no sensor data.
 
 > Prerequisites for local development: Node.js 20.x, Yarn, and Postgres 16.x. Per-component dev commands are in [`web-server/README.md`](web-server/README.md) and [`web-client/README.md`](web-client/README.md). Sensor collection requires the [middleware](../middleware/) to be running.
 

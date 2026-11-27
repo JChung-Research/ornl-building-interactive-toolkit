@@ -12,6 +12,22 @@ at **Oak Ridge National Laboratory**, ORBIT provides:
 
 all containerized with Docker Compose for reproducible deployment.
 
+## v0.0.1: web interface, BOPTEST example deployment and fixes
+
+Release **v0.0.1** comes with two examples:
+
+| Example | Environment | Guide |
+|---|---|---|
+| BOPTEST | BOPTEST BESTEST Air and BESTEST Hydronic, with a local BOPTEST | [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), steps 1–7 |
+| Brick | Brick model `bldg27` and the configuration converter | [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), step 8 |
+
+**How it differs from v0.1.0:**
+- **The November 2025 web interface.** v0.1.0 ships a later, redesigned client.
+- **BOPTEST cases only.** It ships configuration for the two BOPTEST test cases and the Brick example only. Field-site configuration and measured data from an occupied building are not included.
+- **Fixes.** It includes the fixes needed to run the stack from a fresh clone: container env files, the UI build, the middleware image, port clash, BOPTEST URL and point mapping. It also adds a pass/fail checker, `examples/boptest/check_boptest.py`.
+
+v0.0.1 puts the November 2025 interface on the cleaned v0.1.0 backend. v0.1.0 remains the latest general release.
+
 ## Architecture
 
 | Component | Path | Stack | Role |
@@ -36,7 +52,8 @@ orbit/
 ├── middleware/               VOLTTRON platform, agents, server UI
 ├── device-servers/           Device drivers (ecobee, eGauge, Schneider, Modbus)
 ├── configuration-converter/  Unified YAML / Brick Schema → per-building configs
-└── example-config-files/     Sample converter inputs and generated configs
+├── example-config-files/     Sample converter inputs and generated configs
+└── examples/boptest/         BOPTEST example: configuration, configure + check helpers
 ```
 
 ## Getting started
@@ -50,9 +67,13 @@ so services reach each other by name.
 cp web-app/.env.example web-app/.env        # then edit
 #    Set COMPOSE_PROFILES=proxy in that file to enable the Traefik HTTPS proxy.
 
-# 2. Build and start the whole stack from the repo root.
-docker compose build
-docker compose up -d
+# 2. Generate the site configuration with the configuration converter, and build the UI.
+#    For the BOPTEST example this is BOPTEST_EXAMPLE.md, steps 3-4.
+
+# 3. Build and start the whole stack from the repo root. The container env files take
+#    their values from web-app/.env, so pass it explicitly.
+docker compose --env-file web-app/.env build
+docker compose --env-file web-app/.env up -d
 ```
 
 > Each component can also be built and run independently from its own folder.
@@ -92,3 +113,4 @@ This project is developed at **Oak Ridge National Laboratory** in collaboration 
 
 - ORNL Software Registration System (SRS) number: `ORNL-CODE-004110`
 - DOE CODE DOI: [https://doi.org/10.11578/dc.20261028.1](https://doi.org/10.11578/dc.20261028.1)
+- Releases: `v0.1.0` (general release) and `v0.0.1` (web interface, BOPTEST example deployment and fixes)

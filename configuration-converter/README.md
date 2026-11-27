@@ -199,6 +199,21 @@ python main.py -i path/to/config.yml
 - `-i, --input` — path to the unified YAML file (required)
 - The script prints the list of files it wrote, one per line
 
+## Running without a local Python
+
+The converter needs Python 3.10 or later (it uses `X | None` type hints). If you have Docker but no suitable Python, run it in a container. Mount the folder that holds your YAML as the working directory, because outputs are written relative to the YAML:
+
+```bash
+docker run --rm \
+  -v "$PWD/configuration-converter:/converter:ro" \
+  -v "$PWD/my-site:/work" -w /work \
+  python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i my_config.yml"
+```
+
+**The examples.**
+- **BOPTEST.** The `configure` service in `examples/boptest/` runs the converter on `examples/boptest/boptest_YAML-config.yml` and copies each output to where the ORBIT services read it.
+- **Brick `bldg27`.** See [`../BOPTEST_EXAMPLE.md`](../BOPTEST_EXAMPLE.md), step 8.
+
 ## Extending
 
 - Add new human→machine key mappings in `constants.py` (e.g., for additional env vars).
