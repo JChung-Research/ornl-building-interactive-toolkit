@@ -4085,7 +4085,7 @@ componentDidUpdate(prevProps: UnitsProps) {
                                               },
                                             }));
                                           }}
-                                          style={{fontSize:"14pt", width:"110px", height: "30px"}}
+                                          style={{fontSize:"14pt", width:"auto", minWidth:"110px", height: "30px"}}
                                         />
                                         <Button
                                           intent={Intent.PRIMARY}
