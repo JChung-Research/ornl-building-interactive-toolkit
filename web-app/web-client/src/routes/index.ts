@@ -6,7 +6,6 @@ import { get, has, isUndefined } from "lodash";
 
 import { IUser } from "controllers/users/action";
 import { RouteType } from "./types";
-import controlRoute from "./Control/route";
 import errorRoute from "./Error/route";
 import homeRoute from "./Home/route";
 import overviewRoute from "./Overview/route";
@@ -15,7 +14,6 @@ import infoRoute from "./Info/route";
 import layoutRoute from "./Layout/route";
 import logRoute from "./Log/route";
 import notfoundRoute from "./NotFound/route";
-import unitsRoute from "./Units/route";
 import configurationRoute from "./Configuration/route";
 import accountRoute from "./Account/route";
 
@@ -54,8 +52,6 @@ export const routes = buildTree(
     infoRoute,
     errorRoute,
     notfoundRoute,
-    unitsRoute,
-    controlRoute,
     logRoute,
     configurationRoute,
     accountRoute,
