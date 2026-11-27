@@ -23,3 +23,8 @@ GRAPHQL_PUBSUB=redis
 REDIS_HOST=redis
 REDIS_PORT=6379
 NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED}
+
+# Authentication: without AUTHENTICATE=true the web server skips session checks (every visitor is treated as signed in).
+# AUTH_PROVIDERS comes from web-app/.env (local = e-mail + password users seeded from web-app/docker/init).
+AUTHENTICATE=true
+SESSION_MAX_AGE=2592000
