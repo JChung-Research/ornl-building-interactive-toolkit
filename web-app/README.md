@@ -73,6 +73,8 @@ cd web-app
 docker compose up -d                     # uses web-app/docker/ via the include wrapper
 ```
 
+Here `web-app/.env` is the project's default env file, so the `docker/.env.*` values resolve without `--env-file` (checked with `docker compose config`).
+
 Without the middleware, the dashboards show no sensor data.
 
 > Prerequisites for local development: Node.js 20.x, Yarn, and Postgres 16.x. Per-component dev commands are in [`web-server/README.md`](web-server/README.md) and [`web-client/README.md`](web-client/README.md). Sensor collection requires the [middleware](../middleware/) to be running.

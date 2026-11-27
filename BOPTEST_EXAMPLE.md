@@ -101,6 +101,15 @@ It writes:
 | `middleware/scripts/upgrade_{interface,rec}_bestest_*` | the middleware image (agent install scripts) |
 | `middleware/middleware_config/config` | the middleware image (VOLTTRON platform settings) |
 
+It prints the 14 files it generated, then the copies, and ends with:
+
+```
+'generated/middleware/scripts/upgrade_rec_bestest_hydronic' -> '/repo/middleware/scripts/upgrade_rec_bestest_hydronic'
+--- done
+```
+
+The generated agent configurations use the topics `devices/BOPTEST/bestest_air/...` and `devices/BOPTEST/bestest_hydronic/...`.
+
 > Run `configure` **before** step 5. The agent configurations and the UI settings are built into the images. If you change the YAML later, run `configure` again, then repeat steps 4 and 5.
 
 ## 4. Build the operator UI
@@ -255,6 +264,8 @@ docker compose --env-file web-app/.env down -v           # ORBIT containers, net
 | everything in `web-app/web-server/public/` except `README.md` | the UI build (step 4) |
 
 All of these are ignored by git. List them with `git clean -ndX` (a dry run), then remove what you no longer need. Note that `git clean -fdX` would also delete `web-app/.env`. On Linux, the InfluxDB folder belongs to root: `sudo rm -rf middleware/influxdb-data`.
+
+One tracked file also changes: `configure` replaces the example users in `web-app/docker/init/20211103151730-system-user.json` with the users from `boptest_YAML-config.yml`, so `git status` lists it as modified. That is expected. Restore it with `git checkout -- web-app/docker/init/20211103151730-system-user.json`. Every other file that steps 3–5 write is ignored by git.
 
 ## Troubleshooting
 
