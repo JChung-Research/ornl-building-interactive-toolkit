@@ -18,7 +18,8 @@ For each device or data source, an **Interface/Recv agent pair** does the work:
   - **RecvAgent:** subscribes to the InterfaceAgent's topic, sends the readings to the UI gateway (`ui_init.call_back`), and publishes the control signals it gets back.
   - **WeatherAgent:** publishes outdoor weather to a topic. Not used by the BOPTEST cases.
 - **Controllers** ([`init/`](init/)): per-source modules that the agents load by name from their config (`"module": "app_agents.client"`, `"class": "<module>"`):
-  - `control_init` for BOPTEST;
+  - `control_init` for BOPTEST: ORBIT's own client for BOPTEST's web API. It is the only BOPTEST path, and the repository contains no BOPTEST code;
+  - `weather_init` for the WeatherAgent;
   - `ecobee_init`, `modbus_init`, `schneider_init` and `egauge_init` for the device servers;
   - `ui_init`, the RecvAgent → UI-gateway callback.
 - **UI gateway** ([`init/ui_gateway.py`](init/ui_gateway.py)): a Flask server.
@@ -61,10 +62,12 @@ BOPTEST is used through the `control_init` controller (class `control_init` in t
 - `PUT /scenario`, with `time_period: peak_heat_day` and `electricity_price: highly_dynamic`;
 - `PUT /step`, with 300 s.
 
-On every heartbeat (30 s in the BOPTEST example), the agent calls `POST /advance` with the current control values and the `*_activate` flags. Temperatures are converted from °F to K on the way to BOPTEST and back to °F on the way out, for every point marked `units: K`.
+On every heartbeat (30 s in the BOPTEST example), the agent calls `POST /advance` with the current control values. Each value `<name>_u` travels with its flag `<name>_activate`. Until the UI gateway has answered for the first time, the agent sends no overrides, so BOPTEST runs its baseline control. Temperatures are converted from °F to K on the way to BOPTEST and back to °F on the way out, for every point marked `units: K`.
 
 - **`BOPTEST_URL`** (environment variable of the `middleware` service) overrides the `url` in the agent configs. For example, `BOPTEST_URL=http://host.docker.internal:8040` reaches a BOPTEST on another port.
 - **`host.docker.internal`** reaches the host on Docker Desktop and, through `extra_hosts: host-gateway`, on Linux too.
+- **Public service.** `BOPTEST_URL=http://api.boptest.net` uses the public BOPTEST service instead of a local one; see `../BOPTEST_EXAMPLE.md`, step 2.
+- **Timestamps.** The UI gateway stamps every reading with the wall-clock time, in UTC. It does not use BOPTEST's simulation time.
 
 ### Point mapping (`ui_config/data_mapping.json`)
 
