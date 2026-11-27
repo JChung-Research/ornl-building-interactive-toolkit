@@ -22,7 +22,10 @@ Release **v0.0.1** comes with two examples:
 | Brick | Brick model `bldg27` and the configuration converter | [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), step 8 |
 
 **How it differs from v0.1.0:**
-- **The November 2025 web interface.** v0.1.0 ships a later, redesigned client.
+- **The November 2025 web interface.**
+  - The Overview page is the November 2025 grid and list.
+  - The Dashboard is the design also published in v0.1.0.
+  - The menu is that of November 2025, without the Units and ILC pages.
 - **BOPTEST cases only.** It ships configuration for the two BOPTEST test cases and the Brick example only. Field-site configuration and measured data from an occupied building are not included.
 - **Fixes.** It includes the fixes needed to run the stack from a fresh clone: container env files, the UI build, the middleware image, port clash, BOPTEST URL and point mapping. It also adds a pass/fail checker, `examples/boptest/check_boptest.py`.
 

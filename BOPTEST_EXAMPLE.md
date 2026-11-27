@@ -26,7 +26,7 @@ You only need **Docker**: Python, Node.js and the build tools all run inside con
 | **Steps 3–7 in total** | **about 16 min** |
 | Charts with a useful history | after 30–60 min of running |
 
-The first download of the base images and of BOPTEST adds to this, depending on your network.
+The first download of the base images, and of BOPTEST with option A, adds to this, depending on your network. The times were measured with option A (a local BOPTEST).
 
 ---
 
@@ -37,7 +37,7 @@ The first download of the base images and of BOPTEST adds to this, depending on 
 | Docker Engine or Docker Desktop | with BuildKit (the default since Docker 23) | Tested with 29.9.2 and 29.9.3. |
 | Docker Compose | v2.20 or later | The `include:` directive needs 2.20. Check with `docker compose version`. Tested with v5.6.1 and v5.7.0. |
 | git | any | Clone with git, so that the repository's `.gitattributes` keeps the scripts that run in Linux containers with LF line endings, also on Windows. |
-| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB; Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 100 MB per hour of running. |
+| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 100 MB per hour of running. |
 | Memory | 8 GB or more for Docker | The web-server and client builds are the largest consumers. |
 | Network | internet access during the first build | npm, PyPI, Docker Hub and GitHub |
 
@@ -49,7 +49,7 @@ The first download of the base images and of BOPTEST adds to this, depending on 
 |---|---|---|
 | 3000 | ORBIT web application | `APP_PORT` in `web-app/.env` |
 | 5432 | ORBIT Postgres (published for debugging). Often already taken by a local Postgres. | `DATABASE_PORT` in `web-app/.env` |
-| 8000 | BOPTEST REST API (BOPTEST's default) | BOPTEST's Compose file. Then set `BOPTEST_URL` (step 2). |
+| 8000 | BOPTEST REST API, option A only (the port of BOPTEST's current version) | BOPTEST's Compose file. Then set `BOPTEST_URL` (step 2). |
 
 The UI gateway, InfluxDB and the VOLTTRON container are not published on the host.
 
@@ -67,35 +67,57 @@ cd ornl-building-interactive-toolkit
 
 The tag `v0.0.1` exists once the release is published. Before that, use `--branch release/v0.0.1`.
 
-## 2. Start BOPTEST
+## 2. Provide BOPTEST
 
-**BOPTEST version.** This guide was tested with BOPTEST `1.0.0-dev`, a development version, not a release.
+ORBIT does not include BOPTEST. Choose one of two options.
 
-Replace `<BOPTEST_TAG>` with the BOPTEST release you use.
+### Option A: run BOPTEST on your own computer
+
+This is the setup our tests used. Download BOPTEST from its own repository and start it as BOPTEST's README describes:
 
 ```bash
-git clone --branch <BOPTEST_TAG> https://github.com/ibpsa/project1-boptest.git ../project1-boptest
+git clone https://github.com/ibpsa/project1-boptest.git ../project1-boptest
 cd ../project1-boptest
-docker compose up -d --scale worker=2 web worker provision
+docker compose up -d web worker provision --scale worker=2
 cd ../ornl-building-interactive-toolkit
 ```
 
 - **Two workers.** ORBIT runs both test cases at the same time, and each BOPTEST worker runs one test case.
 - **First start.** `provision` loads the test cases into BOPTEST. Wait until it has exited (`docker compose ps -a` in the BOPTEST folder).
 - **Building the web image.** If BOPTEST's web image fails to build on your network, see [Networks that intercept TLS](#networks-that-intercept-tls).
-- **Check the API.** BOPTEST's web API listens on host port 8000. In PowerShell, write `curl.exe`:
+- **Port.** BOPTEST's current version on GitHub, `1.0.0-dev`, listens on port 8000. This is ORBIT's default BOPTEST address (`http://host.docker.internal:8000`; containers reach the host as `host.docker.internal`), so there is nothing else to set. Check it from the host (in PowerShell, write `curl.exe`):
+
+  ```bash
+  curl http://localhost:8000/version
+  ```
+
+- **BOPTEST releases.**
+  - ORBIT needs BOPTEST v0.7.0 or later. ORBIT selects a test case and then addresses it by the returned test id, and BOPTEST's release notes introduce this for local use in v0.7.0.
+  - Releases up to v0.9.0 listen on port 80 instead of 8000. With such a release, set `BOPTEST_URL=http://host.docker.internal`, as shown in option B.
+  - Our tests did not use a release.
+
+### Option B: use the public BOPTEST service
+
+Nothing to install. Point ORBIT at the hosted service, in the shell you use for step 5 and step 7:
 
 ```bash
-curl http://localhost:8000/version
+export BOPTEST_URL=http://api.boptest.net        # PowerShell: $env:BOPTEST_URL = "http://api.boptest.net"
 ```
 
-`examples/boptest/boptest_YAML-config.yml` already points ORBIT at this port, as `http://host.docker.internal:8000`; containers reach the host as `host.docker.internal`. So with BOPTEST's default port there is nothing else to set.
+- **Alternative.** Instead of exporting it, you can add the line `BOPTEST_URL=http://api.boptest.net` to `web-app/.env`, which step 5 reads. Step 7 still needs the exported variable.
+- **Version.** On 2026-11-27 the service reported version 0.9.0.
+- **Not used by our tests.** Our tests did not use the public service. It is shared, so response times can vary.
 
-If you run BOPTEST on another port, tell ORBIT, both before step 5 and before step 7:
+### What our tests used, and what ORBIT calls
 
-```bash
-export BOPTEST_URL=http://host.docker.internal:8040        # PowerShell: $env:BOPTEST_URL = "http://host.docker.internal:8040"
-```
+**Our tests.** The test runs for this release used our own BOPTEST containers (option A): BOPTEST `1.0.0-dev`, built locally.
+
+**The calls.** For each test case, ORBIT's middleware calls:
+- `POST /testcases/{id}/select`;
+- then, with the returned test id, `PUT /initialize/{testid}`, `PUT /scenario/{testid}` and `PUT /step/{testid}`;
+- then `POST /advance/{testid}` every 30 s.
+
+The check in step 7 also calls `GET /version`.
 
 ## 3. Configure ORBIT for the two BOPTEST cases
 
@@ -193,16 +215,25 @@ Open <http://localhost:3000>. Log in as `test-admin@example.com` with the passwo
 
 Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or a LAN address. The session cookie is marked `Secure`, and browsers accept such a cookie over plain HTTP only from `localhost`; from another address the login fails.
 
-**What you should see:**
+**What you should see.** The menu is *Home | Overview | Dashboard | Account | Log | Info*.
 
 - **Home** shows a short description of this release.
 - **Overview** shows the two BOPTEST buildings:
   - as tiles (Layout → *Grid tile*) or as a sortable, filterable list (Layout → *List*);
-  - with an image placeholder.
-- **Dashboard:** open *BOPTEST* → *BESTEST-Air* (or *BESTEST-Hydronic*), then the zone panel (`bestest_air` or `bestest_hydronic`). It has three parts:
-  - **Building information and Building Description:** campus, building, building type, system, operator, time zone and the description from the YAML.
-  - **Controllers:**
-    - *Setpoints* holds the sliders:
+  - each tile shows BOPTEST's schematic of the test case;
+  - *View* (tiles) or the link button (list) opens that room in the Dashboard.
+- **Dashboard** lists the *Building Units*: a tab for the campus (*BOPTEST*) and a card for each building (*BESTEST-Air*, *BESTEST-Hydronic*). Each card has an **Auto Refresh** switch for its sensor data.
+  - **Select a room.** Each BOPTEST building has one room: `bestest_air` or `bestest_hydronic`.
+  - **Room Info:** the room's details and description, and its image. The image is BOPTEST's HVAC schematic of the test case, linked from BOPTEST's documentation and not stored in this repository.
+  - **Room Monitoring:** three *Room Detail Charts*, generated from the `chart configs` blocks of `examples/boptest/boptest_YAML-config.yml`.
+
+    | Case | Chart 1 (line) | Chart 2 | Chart 3 |
+    |---|---|---|---|
+    | Air | zone air temperature with the heating and cooling setpoints | box plot: zone air temperature | scatter plot: zone air temperature against heating power |
+    | Hydronic | operative heating and cooling setpoints, with heating power on a second axis | scatter plot: operative temperature against heating power | box plot: operative temperature |
+
+  - **Room Control** holds four parts:
+    - *Setpoints*, with these sliders:
 
       | Case | Sliders |
       |---|---|
@@ -210,18 +241,13 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
       | Hydronic | Supply Temperature Setpoint of the Heater; Zone Operative Temperature Setpoint; Unoccupied Zone Temperature; Control Signal for the Stage of the Pump |
 
       The sliders show the values stored in the web application, not the live BOPTEST values. After you save, the new value reaches BOPTEST within about a minute.
-    - *Occupancy Schedules* shows the weekly schedule: 08:00–18:00 Monday to Friday, unoccupied at weekends.
-    - *Holidays* and *Temporary Occupancy* complete the list.
-  - **Data Monitoring:** three *Zone-Level Charts*, generated from the `chart configs` blocks of `examples/boptest/boptest_YAML-config.yml`.
-
-    | Case | Chart 1 (line) | Chart 2 | Chart 3 |
-    |---|---|---|---|
-    | Air | zone air temperature with the heating and cooling setpoints | box plot: zone air temperature | scatter plot: zone air temperature against heating power |
-    | Hydronic | operative heating and cooling setpoints, with heating power on a second axis | scatter plot: operative temperature against heating power | box plot: operative temperature |
+    - *Occupancy Schedules*, with the weekly schedule: 08:00–18:00 Monday to Friday, unoccupied at weekends.
+    - *Holidays*.
+    - *Temporary Occupancy*.
+  - **Building-level panels.** Above the room, an administrator such as `test-admin@example.com` also sees *Building Info*, *Building Monitoring* (an aggregated chart and a room comparison) and *Building Control*. Plain users see only the room.
 
 **Things to expect:**
-- **Empty charts at first.** The charts stay empty for one to two minutes after you open a zone, because the page sends its time window with the second poll.
-- **The first reading** of every series is −459.67 °F (0 K). In the line charts it shows as a ramp from the bottom of the plot at the left edge.
+- **Empty charts at first.** The charts can stay empty for a minute or two after you open the page, until the first poll with a time window.
 - **Box plots** group the values by hour of day. Separate colours for occupied and unoccupied periods appear only once the data cover both. After the first hour you see a single box.
 - **History.** The charts show a useful history after 30–60 minutes of running.
 
@@ -306,7 +332,7 @@ The Brick model is maintained by the Brick consortium and may change. If the che
 ```bash
 docker compose --env-file web-app/.env down -v      # ORBIT containers, network and named volumes
 cd ../project1-boptest
-docker compose down -v                              # BOPTEST
+docker compose down -v                              # BOPTEST (option A)
 cd ../ornl-building-interactive-toolkit
 ```
 
@@ -316,7 +342,7 @@ cd ../ornl-building-interactive-toolkit
 rm -rf middleware/influxdb-data          # Linux: sudo rm -rf …   PowerShell: Remove-Item -Recurse -Force middleware\influxdb-data
 ```
 
-**BOPTEST tests outlive ORBIT.** Stopping ORBIT does not stop the BOPTEST tests it started. BOPTEST ends them after 15 min without requests, or when BOPTEST itself is stopped.
+**BOPTEST tests outlive ORBIT** (option A). Stopping ORBIT does not stop the BOPTEST tests it started. BOPTEST ends them after 15 min without requests, or when BOPTEST itself is stopped.
 
 **Files the steps left in the clone.** All of these are ignored by git:
 
@@ -379,7 +405,7 @@ The first build downloads several GB of images and packages. It compiles the Rea
 
 - **Why it happens.** Each start of the middleware selects a new BOPTEST test for each case. BOPTEST ends a test only after **15 minutes without requests**, and stopping ORBIT, even with `down -v`, does not stop it.
 - **The effect.** With two workers, an ORBIT start within 15 min of the previous stop waits until the old tests have timed out. The test run measured delays of about 4.5 and 7 min; the first data arrived right after the old tests ended.
-- **What to do.** Wait, restart BOPTEST, or start it with more workers (`--scale worker=4`).
+- **What to do.** With option A: wait, restart BOPTEST, or start it with more workers (`--scale worker=4`). With option B, the public service manages its own workers.
 
 ### Login fails
 
