@@ -133,27 +133,30 @@ services:
         - HTTPS_PROXY=${HTTPS_PROXY}
         - NO_PROXY=${NO_PROXY}
         - NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED}
-    command: 
-      bash -c '
-        if [ ! -f /etc/certs/mkcert-ca.crt ]; then
-          mkcert create-ca \
-            --key "/etc/certs/mkcert-ca.key" \
-            --cert "/etc/certs/mkcert-ca.crt"
-        fi;
-        if [ ! -f /etc/certs/mkcert-hostname.crt ]; then
-          mkcert create-cert \
-            --ca-key "/etc/certs/mkcert-ca.key" \
-            --ca-cert "/etc/certs/mkcert-ca.crt" \
-            --key "/etc/certs/mkcert-hostname.key" \
-            --cert "/etc/certs/mkcert-hostname.crt" \
-            --domain "${HOSTNAME}"
-        fi;
-        cd /app/;
-        chmod 775 data upload;
-        chmod 664 /etc/certs/mkcert-ca.crt;
-        chmod -R 775 ./lib;
-        yarn migrate:deploy;
-      '
+    # Literal block: newlines must be kept so each `fi` ends its `if`. (/app/lib no longer exists: the Prisma engines
+    # are downloaded during `yarn compile`.)
+    command:
+      - bash
+      - -c
+      - |
+          set -e
+          if [ ! -f /etc/certs/mkcert-ca.crt ]; then
+            mkcert create-ca \
+              --key "/etc/certs/mkcert-ca.key" \
+              --cert "/etc/certs/mkcert-ca.crt"
+          fi
+          if [ ! -f /etc/certs/mkcert-hostname.crt ]; then
+            mkcert create-cert \
+              --ca-key "/etc/certs/mkcert-ca.key" \
+              --ca-cert "/etc/certs/mkcert-ca.crt" \
+              --key "/etc/certs/mkcert-hostname.key" \
+              --cert "/etc/certs/mkcert-hostname.crt" \
+              --domain "${HOSTNAME}"
+          fi
+          cd /app
+          chmod 775 data upload
+          chmod 664 /etc/certs/mkcert-ca.crt
+          yarn migrate:deploy
     container_name: ${COMPOSE_PROJECT_NAME}-init
     depends_on:
       database:
