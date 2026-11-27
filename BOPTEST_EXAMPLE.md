@@ -265,7 +265,7 @@ docker compose --env-file web-app/.env down -v           # ORBIT containers, net
 
 All of these are ignored by git. List them with `git clean -ndX` (a dry run), then remove what you no longer need. Note that `git clean -fdX` would also delete `web-app/.env`. On Linux, the InfluxDB folder belongs to root: `sudo rm -rf middleware/influxdb-data`.
 
-One tracked file also changes: `configure` replaces the example users in `web-app/docker/init/20211103151730-system-user.json` with the users from `boptest_YAML-config.yml`, so `git status` lists it as modified. That is expected. Restore it with `git checkout -- web-app/docker/init/20211103151730-system-user.json`. Every other file that steps 3–5 write is ignored by git.
+`configure` also rewrites two tracked files: `web-app/docker/init/20211103151730-system-user.json` and `middleware/middleware_config/config`. The repository holds exactly what `configure` generates from `boptest_YAML-config.yml`, so `git status` stays clean. They change only if you edit the YAML, for example the passwords in step 3.2; restore them with `git checkout -- <file>`. Every other file that steps 3–5 write is ignored by git.
 
 ## Troubleshooting
 
