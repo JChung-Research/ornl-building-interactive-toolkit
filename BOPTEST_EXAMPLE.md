@@ -117,6 +117,8 @@ This writes `web-app/web-server/public/index.html`, `static/` and the other asse
 
 Pass `--env-file web-app/.env` on every `docker compose` command for the ORBIT stack. The web application's container settings take their values from that file.
 
+Run these commands in the shell where you exported `BOPTEST_URL` (step 2). Otherwise the middleware uses the YAML's `http://host.docker.internal:8000`. Instead of exporting it, you can also add the line `BOPTEST_URL=...` to `web-app/.env`.
+
 ```bash
 docker compose --env-file web-app/.env build
 docker compose --env-file web-app/.env up -d
