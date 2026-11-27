@@ -78,7 +78,9 @@ export BOPTEST_URL=http://host.docker.internal:<BOPTEST_PORT>
 cp web-app/.env.example web-app/.env
 ```
 
-Open `web-app/.env`. Set `DATABASE_PASSWORD` to any new value; it is used only inside this stack. Leave the other values as they are.
+Open `web-app/.env`. Set `DATABASE_PASSWORD` to a new value of letters and digits only. It is used only inside this stack, but it is also placed into a database URL, so characters such as `@ : / ? #` would break it.
+
+Leave the other values as they are. In particular, keep `CONFIG_USERNAME=admin` and `CONFIG_PASSWORD=admin`. They are the UI gateway's fixed demo login, which is reachable only inside the Compose network. With any other value, setpoint changes made in the dashboard are rejected (HTTP 401).
 
 **3.2 Choose the login password (optional).** The users who can log in are defined in `examples/boptest/boptest_YAML-config.yml` under `web server → system users`. All of them have the placeholder password `ChAnGe_ThIs_PaSsWoRd_0x2E`. Change it there now if you like.
 
@@ -115,7 +117,7 @@ This writes `web-app/web-server/public/index.html`, `static/` and the other asse
 
 ## 5. Build and start ORBIT
 
-Pass `--env-file web-app/.env` on every `docker compose` command for the ORBIT stack. The web application's container settings take their values from that file.
+Pass `--env-file web-app/.env` on every `docker compose` command for the ORBIT stack. The web application's container settings take their values from that file; without it they are empty and the web app cannot start. Instead of passing the option, you can set `COMPOSE_ENV_FILES=web-app/.env` once in the shell.
 
 Run these commands in the shell where you exported `BOPTEST_URL` (step 2). Otherwise the middleware uses the YAML's `http://host.docker.internal:8000`. Instead of exporting it, you can also add the line `BOPTEST_URL=...` to `web-app/.env`.
 
@@ -147,6 +149,9 @@ docker compose --env-file web-app/.env logs ui | tail -n 20
 ## 6. Log in and look at the dashboards
 
 Open <http://localhost:3000>. Log in as `test-admin@example.com` with the password from step 3.2.
+
+Use exactly `http://localhost:3000`, not a host name or LAN address. The session cookie is marked `Secure`, and browsers accept such a cookie over plain HTTP only from `localhost`. From another address the login appears to succeed, but the session is lost.
+
 
 **What you should see:**
 
@@ -216,22 +221,15 @@ docker run --rm \
   python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
 ```
 
-Then compare the output with the committed reference output. The order of the keys inside `zone_point_names` changes from run to run, so `diff` reports differences. Compare the files as JSON instead:
+Then compare the output with the committed reference output:
 
 ```bash
-docker run --rm \
-  -v /tmp/orbit-case2/unit:/new:ro \
-  -v "$PWD/configuration-converter/quickstart/brick_bldg27/unit:/ref:ro" \
-  python:3.11-slim python -c "
-import json, os, sys
-new, ref = sorted(os.listdir('/new')), sorted(os.listdir('/ref'))
-same = new == ref and all(json.load(open('/new/' + f)) == json.load(open('/ref/' + f)) for f in new)
-print(len(new), 'files; same as the committed output (as JSON):', same); sys.exit(0 if same else 1)"
+diff -r /tmp/orbit-case2/unit configuration-converter/quickstart/brick_bldg27/unit && echo identical
 ```
 
-This prints `17 files; same as the committed output (as JSON): True`.
+This prints `identical`: the converter writes its output in a fixed order, so the 17 files match the committed ones byte for byte.
 
-**Checksum.** When this guide was tested on 2026-11-27, `bldg27.ttl` was 34,085 bytes with SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432`.
+**Checksum.** The guide was tested on 2026-11-27 on Windows and on macOS. Both times `bldg27.ttl` was 34,085 bytes with SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432`.
 
 **Expected result:**
 - The converter writes 17 files `unit/config_Campus-bldg27-<zone>.config`, one for each VAV zone served by AHU `AC07`.

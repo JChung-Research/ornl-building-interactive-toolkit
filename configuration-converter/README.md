@@ -214,6 +214,14 @@ docker run --rm \
 - **BOPTEST.** The `configure` service in `examples/boptest/` runs the converter on `examples/boptest/boptest_YAML-config.yml` and copies each output to where the ORBIT services read it.
 - **Brick `bldg27`.** See [`../BOPTEST_EXAMPLE.md`](../BOPTEST_EXAMPLE.md), step 8.
 
+**Agent keys (`volttron` → `agent info`).**
+- `id` names the agent. It becomes part of the file names (`interface_config_<id>`, `upgrade_rec_<id>`, …) and of the VOLTTRON topics. The legacy key `manager` is still accepted.
+- `campus` forms the topic `devices/<campus>/<id>/all` (readings) and `.../control` (commands). The InterfaceAgent treats the agent as a BOPTEST connection when this segment is `BOPTEST`. A `building` key is used only when `campus` is absent.
+
+**Login users.** `web server` → `system users` is written to `20211103151730-system-user.json` in the web-server output folder: an existing file is rewritten, otherwise it is created. The web app's `services` container seeds these users from `web-app/docker/init/`.
+
+**Brick import.** Points are recognised by their Brick class, through `POINT_CLASS_TO_CANON` in `utils/brick_parser.py`. Points of other classes are skipped, and the output is written in a fixed (sorted) order. For example, `example_brick.ttl`'s hydronic setpoints (`Entering_Water_Temperature_Setpoint`, `Cooling_Temperature_Setpoint`, `Heating_Temperature_Setpoint`) are not mapped yet. The committed `config_Campus01-Building6000-Zone6101.config` still shows an older parser's output for them.
+
 ## Extending
 
 - Add new human→machine key mappings in `constants.py` (e.g., for additional env vars).

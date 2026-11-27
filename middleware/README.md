@@ -78,7 +78,7 @@ Each test case has its own database and measurement, named after the case: `best
 
 ### VOLTTRON identity (keystore)
 
-No keystore or `auth.json` is shipped. VOLTTRON creates a new platform key pair and `auth.json` in `VOLTTRON_HOME` (`~/.volttron_central`) at first start. `install-agent.py` registers each agent's key. Nothing outside the container uses the VOLTTRON message bus: the agents reach the gateway over HTTP at `http://ui:5100`. A fresh key per container is therefore enough, and no key needs to be shared or published.
+No keystore or `auth.json` is shipped. VOLTTRON creates a new platform key pair and `auth.json` in `VOLTTRON_HOME` (`~/.volttron_central`) at first start. `install-agent.py` registers each agent's key. Nothing outside the container uses the VOLTTRON message bus: the agents reach the gateway over HTTP at `http://ui:5100`. A fresh key per container is therefore enough, and no key needs to be shared or published. An image without a keystore was tested: the agents installed and exchanged data with BOPTEST in both directions.
 
 ### Base image
 
@@ -112,6 +112,8 @@ The gateway serves plain HTTP on both ports. `entrypoint.ui.sh` still creates a 
 The device-server containers are in [`../device-servers/`](../device-servers/), behind the Compose profile `devices`. Start them with `COMPOSE_PROFILES=devices`.
 - **Agent configs:** use the corresponding controller classes (`ecobee_init`, `modbus_init`, `schneider_init`, `egauge_init`).
 - **Room map:** the ecobee controller reads its room-name map from the CSV named by `ECOBEE_ROOM_ID_MAP`. Site-specific maps are not shipped.
+- **Room filter:** `ECOBEE_SELECTED_ROOMS` (comma-separated room names from that CSV) limits the rooms that are read and controlled. Unset, every room in the map is used.
+- **Passing the variables:** both are read inside the VOLTTRON agents. Add them to the `middleware` service's `environment:` when you use them.
 
 ## Provenance
 

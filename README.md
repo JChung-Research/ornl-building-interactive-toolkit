@@ -76,6 +76,8 @@ docker compose --env-file web-app/.env build
 docker compose --env-file web-app/.env up -d
 ```
 
+Instead of passing `--env-file`, you can set `COMPOSE_ENV_FILES=web-app/.env` once in the shell.
+
 > Each component can also be built and run independently from its own folder.
 
 ## Provenance / Attribution
