@@ -9,9 +9,9 @@ const Element = lazy(() => import("./index"));
 const route: RouteType = {
   id: 2000,
   parentId: 0,
-  name: "About",
-  label: "About",
-  path: "About",
+  name: "Dashboard",
+  label: "Dashboard",
+  path: "Dashboard",
   element: Element,
   footer: true,
   user: false,

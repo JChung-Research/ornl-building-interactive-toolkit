@@ -72,8 +72,10 @@ class RecvAgent(Agent):
         self.inputs = self.config.get('inputs', None)   
         self.topic = self.config.get('topic', None)
         # self.manager_id = self.config.get('topic', None).split('/')[2]
-        self.building_id = self.config.get('building', None)
-        self.manager_id = self.config.get('manager', None)
+        # Fall back to the subscription topic 'devices/<building>/<manager>/all' (converter-generated configs).
+        _parts = ((self.inputs or {}).get('topic') or self.topic or '').split('/')
+        self.building_id = self.config.get('building') or (_parts[1] if len(_parts) > 2 else None)
+        self.manager_id = self.config.get('manager') or (_parts[2] if len(_parts) > 2 else None)
         self.server_ui_url = self.config.get('server_ui_url', 'http://ui:5100')
         self._heartbeat_period = self.config.get('heartbeat_period', None)
         self._heartbeat_count = 0

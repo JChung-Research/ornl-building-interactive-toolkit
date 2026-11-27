@@ -1,0 +1,132 @@
+# Copyright 2026 UT-Battelle, LLC
+# SPDX-License-Identifier: Apache-2.0
+"""Pass/fail check of the two BOPTEST cases on a running ORBIT stack.
+
+Run inside the ORBIT Compose network (see docker-compose.tools.yml, service `check`).
+It checks, for BESTEST Air and BESTEST Hydronic:
+
+  1. BOPTEST answers at BOPTEST_URL.
+  2. Readings from the test case arrive in InfluxDB (the dashboard's data source).
+  3. A command written through the UI gateway (the path the dashboard uses) reaches
+     BOPTEST and comes back as the test case's reported input value.
+
+and that the web application serves the operator UI.
+"""
+import json
+import os
+import sys
+import time
+from datetime import datetime, timezone
+
+import requests
+from influxdb import InfluxDBClient
+
+BOPTEST_URL = os.environ.get("BOPTEST_URL", "http://host.docker.internal:8000").rstrip("/")
+GATEWAY = os.environ.get("GATEWAY_URL", "http://ui:8443")
+WEB_APP = os.environ.get("WEB_APP_URL", "http://app:3000")
+WAIT_MINUTES = float(os.environ.get("WAIT_MINUTES", "15"))
+MAPPING = json.load(open("/repo/middleware/ui_config/data_mapping.json", encoding="utf-8"))["data_mapping"]
+CASES = {
+    # case id: (unit config written by the converter, command used for the round trip)
+    "bestest_air": ("/repo/web-app/configs/config_BOPTEST-BESTEST-Air-bestest_air.config", "SupplyAirSetpoint"),
+    "bestest_hydronic": ("/repo/web-app/configs/config_BOPTEST-BESTEST-Hydronic-bestest_hydronic.config", "SupplyHeaterSetpoint"),
+}
+influx = InfluxDBClient(host=os.environ.get("INFLUXDB_HOST", "influxdb"), port=8086, username="admin", password="admin")
+results = []
+
+
+def report(name, ok, detail):
+    results.append((name, ok))
+    print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}", flush=True)
+
+
+def latest(case, since="15m"):
+    """Latest value and time of every variable written for a case."""
+    q = f'SELECT last("value") FROM "{case}" WHERE time > now() - {since} GROUP BY "name"'
+    out = {}
+    for (meas, tags), rows in influx.query(q, database=case).items():
+        for row in rows:
+            out[tags["name"]] = (row["last"], row["time"])
+    return out
+
+
+def count(case, since="15m"):
+    q = f'SELECT count("value") FROM "{case}" WHERE time > now() - {since}'
+    pts = list(influx.query(q, database=case).get_points())
+    return pts[0]["count"] if pts else 0
+
+
+# 1. BOPTEST
+try:
+    r = requests.get(f"{BOPTEST_URL}/version", timeout=10)
+    report("BOPTEST reachable", r.ok, f"{BOPTEST_URL}/version -> {r.status_code} {r.text.strip()[:80]}")
+except Exception as exc:
+    report("BOPTEST reachable", False, f"{BOPTEST_URL}: {exc}")
+
+# 2. Readings arrive
+deadline = time.time() + WAIT_MINUTES * 60
+counts = {}
+while time.time() < deadline:
+    try:
+        counts = {case: count(case) for case in CASES}
+    except Exception as exc:
+        counts = {case: 0 for case in CASES}
+        print(f"  waiting for InfluxDB data ({exc.__class__.__name__})", flush=True)
+    if all(n >= 20 for n in counts.values()):
+        break
+    print(f"  waiting for data: {counts}", flush=True)
+    time.sleep(30)
+for case in CASES:
+    snap = latest(case) if counts.get(case) else {}
+    shown = ", ".join(f"{k}={v[0]:.2f}" if isinstance(v[0], (int, float)) else f"{k}={v[0]}" for k, v in sorted(snap.items()))
+    report(f"{case}: readings in InfluxDB", counts.get(case, 0) >= 20, f"{counts.get(case, 0)} values in the last 15 min; latest: {shown}")
+
+# 3. Command round trip through the UI gateway
+for case, (unit_file, command) in CASES.items():
+    try:
+        unit = json.load(open(unit_file, encoding="utf-8"))
+        snap = latest(case)
+        controls = {v["name"] for v in MAPPING.values() if v["building"] == case and v["type"] == "control"}
+        data = {name: snap[name][0] for name in controls if name in snap}
+        defaults = unit.get("default_setpoints", {})
+        for name in ("UnoccupiedHeatingSetPoint", "UnoccupiedCoolingSetPoint"):
+            data[name] = defaults.get(name)
+        old = data[command]
+        new = round(old + 2.0 if old < 80 else old - 2.0, 1)
+        data[command] = new
+        body = {"jsonrpc": "2.0", "id": f"manager.{case}", "method": "set_temperature_setpoints",
+                "params": {"authentication": True, "data": data}}
+        sent_at = datetime.now(timezone.utc)
+        r = requests.post(f"{GATEWAY}/gs", json=body, timeout=15)
+        if not (r.ok and r.json().get("status") == 200):
+            report(f"{case}: command round trip", False, f"gateway answered {r.status_code} {r.text[:200]}")
+            continue
+        seen = None
+        for _ in range(16):   # up to 8 minutes; one BOPTEST step per heartbeat (30 s)
+            time.sleep(30)
+            q = (f'SELECT "value" FROM "{case}" WHERE "name"=\'{command}\' '
+                 f"AND time > '{sent_at.strftime('%Y-%m-%dT%H:%M:%SZ')}'")
+            values = [p["value"] for p in influx.query(q, database=case).get_points()]
+            match = [v for v in values if abs(v - new) <= 0.2]
+            if match:
+                seen = match[0]
+                break
+        report(f"{case}: command round trip", seen is not None,
+               f"{command} {old:.1f} -> {new:.1f} °F written via {GATEWAY}/gs; "
+               + (f"BOPTEST reported {seen:.2f} °F back" if seen is not None else "value never came back from BOPTEST"))
+    except Exception as exc:
+        report(f"{case}: command round trip", False, f"{exc.__class__.__name__}: {exc}")
+
+# 4. Operator UI is served
+try:
+    page = requests.get(f"{WEB_APP}/", timeout=15)
+    script = next((part.split('"')[0] for part in page.text.split('src="/')[1:] if part.startswith("static/js/main")), None)
+    js = requests.get(f"{WEB_APP}/{script}", timeout=15) if script else None
+    report("web UI served", page.ok and js is not None and js.ok,
+           f"GET / -> {page.status_code}; {script} -> {js.status_code if js is not None else 'not referenced'}")
+except Exception as exc:
+    report("web UI served", False, f"{WEB_APP}: {exc}")
+
+failed = [name for name, ok in results if not ok]
+print(f"\n{len(results) - len(failed)}/{len(results)} checks passed" + (f"; failed: {', '.join(failed)}" if failed else ""))
+sys.exit(1 if failed else 0)

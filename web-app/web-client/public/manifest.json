@@ -1,6 +1,6 @@
 {
-  "short_name": "ORNL Building Control Platform",
-  "name": "ORNL Building Control Platform",
+  "short_name": "BEMS",
+  "name": "ORNL BEMS",
   "icons": [
     {
       "src": "favicon.ico",

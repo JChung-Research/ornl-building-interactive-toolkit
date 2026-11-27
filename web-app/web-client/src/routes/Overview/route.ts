@@ -7,7 +7,7 @@ import { lazy } from "react";
 const Element = lazy(() => import("./index"));
 
 const route: RouteType = {
-  id: 3000,
+  id: 1500,
   parentId: 0,
   name: "Overview",
   label: "Overview",
@@ -16,7 +16,7 @@ const route: RouteType = {
   footer: true,
   user: false,
   admin: false,
-  hidden: true,
+  hidden: false,
 };
 
 export default route;

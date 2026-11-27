@@ -1,23 +1,20 @@
-// Copyright 2026 UT-Battelle, LLC
-// SPDX-License-Identifier: Apache-2.0
-
-import { HashRouter } from "react-router-dom";
-import About from ".";
-import { Provider } from "react-redux";
-import { buildTree } from "utils/tree";
-import configureStore from "controllers/store";
 import { render } from "@testing-library/react";
+import configureStore from "controllers/store";
+import { Provider } from "react-redux";
+import { HashRouter } from "react-router-dom";
+import { buildTree } from "utils/tree";
+import Info from ".";
 import route from "./route";
 
 const reduxStore = configureStore(window.REDUX_INITIAL_DATA);
 
-describe("<About />", () => {
+describe("<Info />", () => {
   it("should render with properties specified.", () => {
     const properties = { page: route, node: buildTree([route]).root };
     render(
       <Provider store={reduxStore}>
         <HashRouter>
-          <About {...properties} />
+          <Info {...properties} />
         </HashRouter>
       </Provider>
     );

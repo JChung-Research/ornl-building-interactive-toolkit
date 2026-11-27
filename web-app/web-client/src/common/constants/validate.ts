@@ -17,7 +17,7 @@ class Validate extends Base<IValidate> implements IBase<IValidate> {
         name: "deadband",
         label: "Deadband",
         type: "setpoint" as ValidateType,
-        options: { default: 3, min: 2, max: 6 },
+        options: { default: -1, min: 2, max: 6 },
       },
       {
         name: "heating",

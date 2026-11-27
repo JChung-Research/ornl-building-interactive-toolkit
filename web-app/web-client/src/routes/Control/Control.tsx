@@ -247,8 +247,7 @@ class Control extends React.Component<ControlsProps, ControlsState> {
       <div className={"controls"}>
         {this.renderPrompt()}
         <Header {...this.props} />
-        <h1>Access to Boming's website</h1>
-        {/* <h1>Intelligent Load Control</h1>
+        <h1>Intelligent Load Control</h1>
         <div className="list">
           {filtered?.map((control, i) => {
             return control.id === editing?.id ? (
@@ -424,7 +423,7 @@ class Control extends React.Component<ControlsProps, ControlsState> {
             );
           })}
           {this.renderConfirm()}
-        </div> */}
+        </div>
       </div>
     );
   }

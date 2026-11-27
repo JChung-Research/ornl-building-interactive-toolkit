@@ -94,7 +94,6 @@ export type IGranted = (...value: (IRole | number | string)[]) => boolean;
 
 export enum RoleEnum {
   Admin = "admin",
-  Manager = "manager",
   User = "user",
 }
 

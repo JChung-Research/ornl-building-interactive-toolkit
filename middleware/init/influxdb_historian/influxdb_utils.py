@@ -135,10 +135,7 @@ def _influx_db_for_measurement(measurement: str) -> str:
     """
     Map measurement/building -> InfluxDB database name.
     """
-    m = (measurement or "").strip()
-    if m.lower() == "3147":
-        return "building3147"
-    return m.lower()
+    return (measurement or "").strip().lower()
 
 
 def get_all_influx_clients(dbname: str) -> List[tuple]:

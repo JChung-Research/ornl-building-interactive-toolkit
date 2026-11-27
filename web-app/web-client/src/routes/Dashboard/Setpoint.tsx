@@ -384,7 +384,6 @@ export function Setpoint(props: {
         max={SETPOINT_MAX}
         stepSize={0.5}
         labelStepSize={5}
-        // labelRenderer={(v, o) => (o?.isHandleTooltip || (v > HEATING_MIN && v < COOLING_MAX) ? `${v}º\xa0F` : "")}
         labelRenderer={(v, o) => (o?.isHandleTooltip || (v > HEATING_MIN && v < COOLING_MAX) ? `${v}º\xa0F` : "")}
         disabled={readOnly}
       >
@@ -420,8 +419,9 @@ export function Setpoint(props: {
             const deadband = getValue(`${path}.deadband`);
             const padding = SETPOINT_PADDING + deadband / 2;
             const heating = clamp(v, HEATING_MIN, getValue(`${path}.${setpointHeatingName}`)-SETPOINT_PADDING);
-            //const heating = clamp(v, HEATING_MIN, setpoint - padding);
             const cooling = getValue(`${path}.cooling`);
+
+             console.log("heating: ", heating)
 
             props.handleSetpointValueChange?.("heating", heating);
 
@@ -462,7 +462,6 @@ export function Setpoint(props: {
             const padding = SETPOINT_PADDING + deadband / 2;
             const heating = getValue(`${path}.heating`);
             const cooling = clamp(v, getValue(`${path}.${setpointCoolingName}`)+SETPOINT_PADDING, COOLING_MAX);
-            //const cooling = clamp(v, setpoint + padding, COOLING_MAX);
 
             props.handleSetpointValueChange?.("cooling", cooling);
 
@@ -1251,11 +1250,8 @@ export function Setpoint(props: {
             const zoneReheatControl = getValue(`${path}.zoneReheatControl`);
             const zoneAirCoolingSetpoint = getValue(`${path}.zoneAirCoolingSetpoint`);
             const zoneAirHeatingSetpoint = parseFloat(
-              (Math.round(clamp(v, heating + SETPOINT_PADDING, zoneAirCoolingSetpoint - deadband) * 10) / 10).toFixed(1)
+              (Math.round(clamp(v, heating + SETPOINT_PADDING, cooling - SETPOINT_PADDING) * 10) / 10).toFixed(1)
             );
-            // const zoneAirHeatingSetpoint = parseFloat(
-            //   (Math.round(clamp(v, HEATING_MIN, setpoint - padding) * 10) / 10).toFixed(1)
-            // );
             const zoneAirSetpoint = getValue(`${path}.zoneAirSetpoint`);
             const zoneOperativeCoolingSetpoint = getValue(`${path}.zoneOperativeCoolingSetpoint`);
             const zoneOperativeHeatingSetpoint = getValue(`${path}.zoneOperativeHeatingSetpoint`);
@@ -1294,13 +1290,10 @@ export function Setpoint(props: {
             const returnAirDamperPosition = getValue(`${path}.returnAirDamperPosition`);
             const zoneDamperPosition = getValue(`${path}.zoneDamperPosition`);
             const zoneReheatControl = getValue(`${path}.zoneReheatControl`);
-            const zoneAirHeatingSetpoint = getValue(`${path}.zoneAirHeatingSetpoint`); 
             const zoneAirCoolingSetpoint = parseFloat(
-              (Math.round(clamp(v, zoneAirHeatingSetpoint + deadband, cooling - SETPOINT_PADDING) * 10) / 10).toFixed(1)
+              (Math.round(clamp(v, heating + SETPOINT_PADDING, cooling - SETPOINT_PADDING) * 10) / 10).toFixed(1)
             );
-            // const zoneAirCoolingSetpoint = parseFloat(
-            //   (Math.round(clamp(v, setpoint + padding, COOLING_MAX) * 10) / 10).toFixed(1)
-            // );            
+            const zoneAirHeatingSetpoint = getValue(`${path}.zoneAirHeatingSetpoint`); 
             const zoneAirSetpoint = getValue(`${path}.zoneAirSetpoint`);
             const zoneOperativeCoolingSetpoint = getValue(`${path}.zoneOperativeCoolingSetpoint`);
             const zoneOperativeHeatingSetpoint = getValue(`${path}.zoneOperativeHeatingSetpoint`);
@@ -1729,8 +1722,8 @@ export function Setpoint(props: {
             <div className="break" /> 
             <div className="setpoint">{renderZoneAirTempSetpoint()}</div>
             <div className="break" /> 
-            {/* <div className="setpoint">{renderZoneAirSetpoint()}</div>
-            <div className="break" />  */}
+            <div className="setpoint">{renderZoneAirSetpoint()}</div>
+            <div className="break" /> 
             <div className="setpoint">{renderZoneOperativeTempSetpoint()}</div>
             <div className="break" /> 
             <div className="setpoint">{renderSupplyAirSetpoint()}</div>
@@ -1757,10 +1750,10 @@ export function Setpoint(props: {
             <div className="break" /> 
             <div className="setpoint">{renderHvacMode()}</div>
             <div className="break" /> 
-            {/* <div className="setpoint">{renderHeatingMode()}</div>
+            <div className="setpoint">{renderHeatingMode()}</div>
             <div className="break" /> 
             <div className="setpoint">{renderCoolingMode()}</div>
-            <div className="break" />  */}
+            <div className="break" /> 
             <div />
           </div>
         );

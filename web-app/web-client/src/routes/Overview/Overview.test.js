@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { HashRouter } from "react-router-dom";
-import Dashboard from ".";
+import Overview from ".";
 import { Provider } from "react-redux";
 import { buildTree } from "utils/tree";
 import configureStore from "controllers/store";
@@ -11,13 +11,13 @@ import route from "./route";
 
 const reduxStore = configureStore(window.REDUX_INITIAL_DATA);
 
-describe("<Dashboard />", () => {
+describe("<Overview />", () => {
   it("should render with properties specified.", () => {
     const properties = { page: route, node: buildTree([route]).root };
     render(
       <Provider store={reduxStore}>
         <HashRouter>
-          <Dashboard {...properties} />
+          <Overview {...properties} />
         </HashRouter>
       </Provider>
     );

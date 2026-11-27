@@ -1,7 +1,8 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
-FROM senhuang/volttron:6.x
+# VOLTTRON 8.1.3 on Ubuntu 18.04 (the tag says 6.x). Pinned by digest; the image is linux/amd64 only.
+FROM --platform=linux/amd64 senhuang/volttron:6.x@sha256:f93394e3bc7ee5d1d53552f90dac6b3f46433b6cc21c50d68e394ce5d313e367
 
 COPY scripts /home/volttron/volttron/upgrade_scripts
 
@@ -17,11 +18,10 @@ ENV VOLTTRON_HOME=~/.volttron_central
 
 RUN mkdir /home/volttron/.volttron_central
 
-COPY middleware_config/keystore /home/volttron/.volttron_central/
-
 COPY middleware_config/config /home/volttron/.volttron_central/
 
-COPY middleware_config/auth.json /home/volttron/.volttron_central/
+# keystore and auth.json are not copied: VOLTTRON creates a new key pair and auth.json at first start
+# and registers the platform and every installed agent itself.
 
 USER root
 
@@ -45,11 +45,7 @@ RUN /home/volttron/volttron/env/bin/pip install --no-cache-dir \
 
 COPY ping_server.py /home/volttron/ping_server.py
 
-RUN chown volttron /home/volttron/.volttron_central/keystore
-
 RUN chown volttron /home/volttron/.volttron_central/config
-
-RUN chown volttron /home/volttron/.volttron_central/auth.json
 
 RUN chown volttron /home/volttron/.volttron_central/ -R
 

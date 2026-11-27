@@ -1,0 +1,143 @@
+{
+  "_comment": [
+    "Point-name mapping used by middleware/init/ui_gateway.py (loaded from DATA_MAPPING_FILE).",
+    "Keys are the point names published by the device/emulator agents; 'name' is the application",
+    "variable shown in the dashboard. Point mappings for the BOPTEST example: BESTEST Air,",
+    "BESTEST Hydronic and the occupancy flag."
+  ],
+  "data_mapping": {
+    "fcu_oveFan_u": {
+      "building": "bestest_air",
+      "name": "SupplyFanSpeed",
+      "label": "Supply fan Speed",
+      "type": "control",
+      "unit": "[0-1]"
+    },
+    "fcu_oveTSup_u": {
+      "building": "bestest_air",
+      "name": "SupplyAirSetpoint",
+      "label": "Supply air temperature setpoint",
+      "type": "control",
+      "unit": "°F"
+    },
+    "con_oveTSetCoo_u": {
+      "building": "bestest_air",
+      "name": "ZoneAirCoolingSetpoint",
+      "label": "Zone temperature setpoint for cooling",
+      "type": "control",
+      "unit": "°F"
+    },
+    "con_oveTSetHea_u": {
+      "building": "bestest_air",
+      "name": "ZoneAirHeatingSetpoint",
+      "label": "Zone temperature setpoint for heating",
+      "type": "control",
+      "unit": "°F"
+    },
+    "fcu_reaFloSup_y": {
+      "building": "bestest_air",
+      "name": "SupplyAirflowRate",
+      "label": "Supply air mass flow rate",
+      "type": "sensor",
+      "unit": "kg/s"
+    },
+    "zon_reaCO2RooAir_y": {
+      "building": "bestest_air",
+      "name": "ZoneCo2Concentration",
+      "label": "Zone air CO2 concentration",
+      "type": "sensor",
+      "unit": "ppm"
+    },
+    "zon_reaTRooAir_y": {
+      "building": "bestest_air",
+      "name": "ZoneAirTemperature",
+      "label": "Zone air temperature",
+      "type": "sensor",
+      "unit": "°F"
+    },
+    "fcu_reaPFan_y": {
+      "building": "bestest_air",
+      "name": "SupplyFanPowerConsumption",
+      "label": "Supply fan power consumption",
+      "type": "sensor",
+      "unit": "W"
+    },
+    "fcu_reaPCoo_y": {
+      "building": "bestest_air",
+      "name": "CoolingPowerConsumption",
+      "label": "Cooling power consumption",
+      "type": "sensor",
+      "unit": "W"
+    },
+    "fcu_reaPHea_y": {
+      "building": "bestest_air",
+      "name": "HeatingPowerConsumption",
+      "label": "Heating power consumption",
+      "type": "sensor",
+      "unit": "W"
+    },
+    "oveTSetSup_u": {
+      "building": "bestest_hydronic",
+      "name": "SupplyHeaterSetpoint",
+      "label": "Supply setpoint of the heater",
+      "type": "control",
+      "unit": "°F"
+    },
+    "ovePum_u": {
+      "building": "bestest_hydronic",
+      "name": "ControlStagePump",
+      "label": "Control signal to control pump stage",
+      "type": "control",
+      "unit": "on/off"
+    },
+    "oveTSetCoo_u": {
+      "building": "bestest_hydronic",
+      "name": "ZoneOperativeCoolingSetpoint",
+      "label": "Zone temperature setpoint for cooling",
+      "type": "control",
+      "unit": "°F"
+    },
+    "oveTSetHea_u": {
+      "building": "bestest_hydronic",
+      "name": "ZoneOperativeHeatingSetpoint",
+      "label": "Zone temperature setpoint for heating",
+      "type": "control",
+      "unit": "°F"
+    },
+    "reaCO2RooAir_y": {
+      "building": "bestest_hydronic",
+      "name": "ZoneCo2Concentration",
+      "label": "CO2 concentration in the zone",
+      "type": "sensor",
+      "unit": "ppm"
+    },
+    "reaTRoo_y": {
+      "building": "bestest_hydronic",
+      "name": "ZoneOperativeTemperature",
+      "label": "Operative zone temperature",
+      "type": "sensor",
+      "unit": "°F"
+    },
+    "reaPPum_y": {
+      "building": "bestest_hydronic",
+      "name": "PumpPowerConsumption",
+      "label": "Pump power consumption",
+      "type": "sensor",
+      "unit": "W"
+    },
+    "reaQHea_y": {
+      "building": "bestest_hydronic",
+      "name": "HeatingPowerConsumption",
+      "label": "Heating power consumption",
+      "type": "sensor",
+      "unit": "W"
+    },
+    "occupancy": {
+      "building": "all",
+      "name": "Occupancy",
+      "label": "Occuapncy",
+      "type": "occupancy",
+      "unit": "bool"
+    }
+  }
+}

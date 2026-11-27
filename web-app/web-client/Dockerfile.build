@@ -1,0 +1,25 @@
+# Copyright 2026 UT-Battelle, LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Builds the operator UI and exports the static files, without needing Node.js on the host:
+#   docker build -f web-app/web-client/Dockerfile.build \
+#     --output type=local,dest=web-app/web-server/public web-app/web-client
+# The web server image then serves them from web-server/public.
+
+FROM node:16.13.2-bullseye AS build
+# Only for networks that intercept TLS (set to 0 / false there); keep the defaults elsewhere.
+ARG NODE_TLS_REJECT_UNAUTHORIZED=1
+ARG YARN_ENABLE_STRICT_SSL=true
+ENV NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED} \
+    YARN_ENABLE_STRICT_SSL=${YARN_ENABLE_STRICT_SSL} \
+    NODE_OPTIONS=--max-old-space-size=4096 \
+    CI=false
+WORKDIR /client
+RUN corepack enable
+COPY . .
+# Converter output (web client section), if present, overrides the defaults in .env
+RUN if [ -f .env_client ]; then cp .env_client .env.production.local; fi
+RUN yarn install --immutable && yarn build
+
+FROM scratch AS export
+COPY --from=build /client/build/ /

@@ -84,8 +84,11 @@ class InterfaceAgent(Agent):
         self.topic = self.config.get('topic', None)
         self.points = self.config.get('data_point', None)
         self.inputs = self.config.get('inputs', None)
-        self.building_id = self.config.get('building', None)
-        self.manager_id = self.config.get('manager', None)
+        # The configuration converter writes no 'building'/'manager' keys; take them from the topic
+        # 'devices/<building>/<manager>/all' when they are absent.
+        _parts = (self.topic or '').split('/')
+        self.building_id = self.config.get('building') or (_parts[1] if len(_parts) > 2 else None)
+        self.manager_id = self.config.get('manager') or (_parts[2] if len(_parts) > 2 else None)
         self.u = None
         self._last_sent_signals = {}
         self._last_sent_time = {}
@@ -124,7 +127,9 @@ class InterfaceAgent(Agent):
         # BOPTEST API inputs to activate all building systems in the test case
         if self.building_id == 'BOPTEST':
             # Check the temperature variables whose unit is Kelvin to convert it to Fahrenheit degree, using 'interface_config' files
-            temp_k_vars = [k for k, v in self.points.items() if v['unit'] == 'F']
+            # Temperatures exchanged with BOPTEST in kelvin: old configs mark them unit 'F' (app side),
+            # converter-generated configs mark them units 'K' (BOPTEST side).
+            temp_k_vars = [k for k, v in self.points.items() if v.get('unit') == 'F' or v.get('units') == 'K']
 
             if self.u is not None:
                 _log.info(f"[BOPTEST] self.u.get('payload'): {self.u.get('payload')}")
@@ -159,7 +164,7 @@ class InterfaceAgent(Agent):
                                                     json=data,
                                                     headers=API_HEADER).json()
 
-        # API inputs for ORNL real buildings (3147, FRP2, etc.)
+        # API inputs for device servers (real buildings)
         else:
             _log.info(f'"/get_point" request to {self.manager_id} API')
             try:

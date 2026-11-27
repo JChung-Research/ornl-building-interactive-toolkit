@@ -12,7 +12,7 @@ describe("form.validate()", () => {
 
 describe("form.validate().isValid()", () => {
   it("should validate email", () => {
-    expect(validate("email").isValid("john.doe@example.com")).toBeTruthy();
+    expect(validate("email").isValid("john.doe@pnnl.gov")).toBeTruthy();
   });
 
   it("should invalidate email", () => {
@@ -54,7 +54,7 @@ describe("form.validate().isValid()", () => {
 
 describe("form.validate().getMessage()", () => {
   it("should validate email", () => {
-    expect(validate("email").getMessage("john.doe@example.com")).toBeFalsy();
+    expect(validate("email").getMessage("john.doe@pnnl.gov")).toBeFalsy();
   });
 
   it("should invalidate email", () => {

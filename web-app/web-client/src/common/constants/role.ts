@@ -13,14 +13,8 @@ class Role extends Base<IRole> implements IBase<IRole> {
         {
           name: "admin",
           label: "Admin",
-          grants: ["manager", "user"],
-          enum: RoleEnum.Admin,
-        },
-        {
-          name: "manager",
-          label: "Manager",
           grants: ["user"],
-          enum: RoleEnum.Manager,
+          enum: RoleEnum.Admin,
         },
         {
           name: "user",
@@ -41,8 +35,6 @@ class Role extends Base<IRole> implements IBase<IRole> {
   // static references to objects
   Admin = this.parseStrict("admin");
   AdminType = this.parseStrict("admin");
-  Manager = this.parseStrict("manager");
-  ManagerType = this.parseStrict("manager");
   User = this.parseStrict("user");
   UserType = this.parseStrict("user");
 

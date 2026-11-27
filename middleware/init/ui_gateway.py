@@ -74,9 +74,26 @@ _CREATED_DBS: set[str] = set()
 
 # ----------------- DATA CONVERSION TOOL -----------------
 
-data_mapping: Dict[str, Dict[str, Any]] = {
+def _load_data_mapping() -> Dict[str, Dict[str, Any]]:
+    """Point-name mapping (device/emulator point -> application variable).
 
-}
+    Loaded from the JSON file named by DATA_MAPPING_FILE (default:
+    /app/ui_config/data_mapping.json, copied in by Dockerfile.ui). The file
+    holds {"data_mapping": {<point>: {"building", "name", "label", "type", "unit"}}}.
+    """
+    import json
+    path = os.environ.get('DATA_MAPPING_FILE', '/app/ui_config/data_mapping.json')
+    try:
+        with open(path, encoding='utf-8') as fh:
+            mapping = json.load(fh).get('data_mapping', {})
+        print(f"[INFO] Loaded {len(mapping)} point mappings from {path}")
+        return mapping
+    except FileNotFoundError:
+        print(f"[WARN] No point-mapping file at {path}; incoming points cannot be named.")
+        return {}
+
+
+data_mapping: Dict[str, Dict[str, Any]] = _load_data_mapping()
 
 def _write_influx_for_systems(sys_keys: list[str]):
     """Write the current y[] snapshot (plus Occupancy) to the right DB per system."""
@@ -147,7 +164,7 @@ def building_of(system_id: str) -> str:
         return "bestest_air"
     if "bestest_hydronic" in sid:
         return "bestest_hydronic"
-    return "3147"
+    return os.environ.get("DEFAULT_BUILDING", "default")
 
 
 BUILDING_TIMEZONE = {
@@ -721,7 +738,7 @@ class agent_control(Resource):
 
     def get(self):
         manager_id = request.args.get('manager_id', '')
-        building_id = request.args.get('building_id', '3147')
+        building_id = request.args.get('building_id', os.environ.get('DEFAULT_BUILDING', 'default'))
 
         # InterfaceAgent: return occupancy-adjusted control signals for all known zones
         if manager_id in ['ecobee', 'schneider']:
@@ -794,7 +811,7 @@ class building_control(Resource):
 
                 # Determine building from metadata
                 first_meta_key = next(iter(system_meta))
-                building = system_meta[first_meta_key].get('building', '3147')
+                building = system_meta[first_meta_key].get('building', os.environ.get('DEFAULT_BUILDING', 'default'))
                 measurement = building
                 dbname = _influx_db_for_measurement(measurement)
 

@@ -16,7 +16,7 @@ const route: RouteType = {
   footer: false,
   user: true,
   admin: false,
-  hidden: true,
+  hidden: false,
 };
 
 export default route;

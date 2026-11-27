@@ -8,7 +8,7 @@ services:
     image: influxdb:1.8
     restart: unless-stopped
     environment:
-      INFLUXDB_DB: building3147
+      INFLUXDB_DB: orbit
       INFLUXDB_ADMIN_USER: admin
       INFLUXDB_ADMIN_PASSWORD: admin
     volumes:
@@ -35,12 +35,13 @@ services:
       # INFLUXDB_HOST_2: "localhost"
       # INFLUXDB_ADMIN_USER_2: admin
       # INFLUXDB_ADMIN_PASSWORD_2: admin
+      DATA_MAPPING_FILE: /app/ui_config/data_mapping.json   # point name -> application variable
     volumes:
       - ./certs:/certs           # mount real certs if you have them
     expose:
-      - "5100"                   # internal-only
-    ports:
-      - "8443:8443"                           # web UI (HTTPS); host:container, must match UI_PORT
+      - "5100"                   # agents -> gateway (internal)
+      - "8443"                   # web server -> gateway (internal: http://ui:8443); not published on the host,
+                                 # so it cannot clash with the web app's APP_PORT
 
   # Device servers (ecobee, eGauge, Schneider, modbus) now live in
   # ../device-servers/docker-compose.yml and are merged in via the root
@@ -54,6 +55,11 @@ services:
     volumes:
       - ./start.sh:/usr/local/bin/start.sh
     command: ["bash", "/usr/local/bin/start.sh"]
+    environment:
+      # Overrides the BOPTEST URL in the agent configs (e.g. a local BOPTEST on another port).
+      BOPTEST_URL: ${BOPTEST_URL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets Linux hosts reach a BOPTEST running on the host
     expose:
       - "5000"
     restart: unless-stopped

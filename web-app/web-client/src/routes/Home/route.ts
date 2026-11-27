@@ -13,7 +13,7 @@ const route: RouteType = {
   label: "Home",
   path: "/",
   element: Element,
-  footer: true,
+  footer: false,
   user: false,
   admin: false,
   hidden: false,

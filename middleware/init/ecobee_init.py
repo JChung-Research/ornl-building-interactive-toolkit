@@ -1,9 +1,12 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
-import logging, csv
+import logging, csv, os
 from volttron.platform.agent import utils
 from typing import Dict, Tuple, Any, Union
+
+# Site-specific CSV mapping thermostat room names <-> ecobee identifiers (not shipped).
+ROOM_ID_MAP = os.environ.get("ECOBEE_ROOM_ID_MAP", "/home/volttron/volttron/app_agents/client/room_id.csv")
 
 utils.setup_logging()
 _log = logging.getLogger(__name__)
@@ -93,7 +96,7 @@ def convert_names_to_ids(data: Dict) -> Dict:
         Dict: Updated data with room IDs as keys.
     """
 
-    name_to_id_map = build_name_to_id_map('/home/volttron/volttron/app_agents/client/3147_room_id.csv')
+    name_to_id_map = build_name_to_id_map(ROOM_ID_MAP)
     return {name_to_id_map.get(str(k), str(k)): v for k, v in data.items() if k in selected_room}
 
 def preprocessing(payload: Dict, data_point: Dict) -> Tuple[Dict, Dict]:
@@ -115,7 +118,7 @@ def preprocessing(payload: Dict, data_point: Dict) -> Tuple[Dict, Dict]:
         _log.error(f"Error reading payload: missing key {e}. Payload was: {payload}")
         return {}, {}
     
-    id_to_name_map = build_id_to_name_map('/home/volttron/volttron/app_agents/client/3147_room_id.csv')
+    id_to_name_map = build_id_to_name_map(ROOM_ID_MAP)
     converted_data = convert_ids_to_names(input_data, id_to_name_map)
 
     temp1, temp2 = {}, {}

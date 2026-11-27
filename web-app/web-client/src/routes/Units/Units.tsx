@@ -259,18 +259,9 @@ class Units extends React.Component<UnitsProps, UnitsState> {
 
   userAccessibleBldgs() {
     const { user } = this.props;
-    const access = (user?.bldgAccess ?? {}) as Record<string, string[]>;
+    const access = (user?.bldgAccess ?? {}) as Record<string, boolean>;
 
-    return Object.keys(access).filter((k) => Array.isArray(access[k]) && access[k].length > 0);
-  }
-
-  userAccessibleZones(bldgName: string): string[] | null {
-    const { user } = this.props;
-    const access = (user?.bldgAccess ?? {}) as Record<string, string[]>;
-    const zones = access[bldgName];
-    if (!Array.isArray(zones) || zones.length === 0) return null;
-    if (zones.includes("all")) return null;
-    return zones;
+    return Object.keys(access).filter((k) => access[k]);
   }
 
   isReadOnlyUser() {
@@ -500,13 +491,7 @@ class Units extends React.Component<UnitsProps, UnitsState> {
         )}
         <h1>Units</h1>
         <div className="list">
-          {filtered?.filter((unit) => {
-            if (this.isAdmin()) return true;
-            if (!this.userAccessibleBldgs().includes(unit.building)) return false;
-            const allowedZones = this.userAccessibleZones(unit.building);
-            if (allowedZones === null) return true;
-            return allowedZones.includes(String((unit as any).system ?? ""));
-          })
+          {filtered?.filter((unit) => this.isAdmin() || this.userAccessibleBldgs().includes(unit.building))
           .map((unit, i) => {
             return unit.id === editing?.id ? (
               <Card key={unit.id ?? i} interactive>

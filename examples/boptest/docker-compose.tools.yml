@@ -1,0 +1,33 @@
+# Copyright 2026 UT-Battelle, LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Helper containers for the BOPTEST cases; no Python needed on the host.
+#   docker compose -f examples/boptest/docker-compose.tools.yml run --rm configure
+#   docker compose -f examples/boptest/docker-compose.tools.yml run --rm check
+services:
+  configure:
+    image: python:3.11-slim
+    volumes:
+      - ../..:/repo
+    environment:
+      - PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST:-}
+    command: ["sh", "/repo/examples/boptest/configure.sh"]
+
+  check:
+    image: python:3.11-slim
+    volumes:
+      - ../..:/repo
+    working_dir: /repo/examples/boptest
+    environment:
+      - PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST:-}
+      - BOPTEST_URL=${BOPTEST_URL:-http://host.docker.internal:8000}
+      - WAIT_MINUTES=${WAIT_MINUTES:-15}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [orbit]
+    command: ["sh", "-c", "pip install --quiet --disable-pip-version-check --root-user-action=ignore requests==2.32.3 influxdb==5.3.2 && python check_boptest.py"]
+
+networks:
+  orbit:
+    external: true
+    name: ${ORBIT_NETWORK:-orbit_default}   # the network of the running ORBIT stack (<project>_default)
