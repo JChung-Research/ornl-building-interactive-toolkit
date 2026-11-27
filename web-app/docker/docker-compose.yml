@@ -1,3 +1,6 @@
+# Modifications Copyright 2026 UT-Battelle, LLC
+# SPDX-License-Identifier: Apache-2.0
+
 services:
 
   # Proxy that can be configured for HTTP or HTTPS

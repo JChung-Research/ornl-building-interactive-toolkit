@@ -1,3 +1,6 @@
+# Modifications Copyright 2026 UT-Battelle, LLC
+# SPDX-License-Identifier: Apache-2.0
+
 FROM node:20.17.0-alpine AS base
 # arguments
 ARG HTTP_PROXY
