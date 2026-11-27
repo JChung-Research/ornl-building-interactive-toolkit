@@ -14,7 +14,13 @@ _log = logging.getLogger(__name__)
 # Base URL for the ecobee Smart Themostat API endpoint
 HEADERS = {'Content-Type': 'application/json'}
 
-selected_room = ['103','104','105','106','108','109','110','111','112','117','118','119','120','122','124','125','210','211']
+# Rooms whose thermostats are read and controlled: comma-separated room names as they appear in the
+# ECOBEE_ROOM_ID_MAP CSV (e.g. "101,102,201"). Empty (the default) selects every room in the map.
+selected_room = [r.strip() for r in os.environ.get("ECOBEE_SELECTED_ROOMS", "").split(",") if r.strip()]
+
+def _room_selected(name: str) -> bool:
+    """True when no room filter is configured or the room is in it."""
+    return not selected_room or str(name) in selected_room
 
 def initialize(BASE, system_id):
     _log.info('Initialize agent "{}"'.format(system_id))
@@ -83,7 +89,7 @@ def convert_ids_to_names(data: Dict, id_to_name_map: Dict) -> Dict:
     Returns:
         Dict: Updated data with room names as keys.
     """
-    return {id_to_name_map.get(str(k), str(k)): v for k, v in data.items() if id_to_name_map.get(str(k), str(k)) in selected_room}
+    return {id_to_name_map.get(str(k), str(k)): v for k, v in data.items() if _room_selected(id_to_name_map.get(str(k), str(k)))}
 
 def convert_names_to_ids(data: Dict) -> Dict:
     """
@@ -97,7 +103,7 @@ def convert_names_to_ids(data: Dict) -> Dict:
     """
 
     name_to_id_map = build_name_to_id_map(ROOM_ID_MAP)
-    return {name_to_id_map.get(str(k), str(k)): v for k, v in data.items() if k in selected_room}
+    return {name_to_id_map.get(str(k), str(k)): v for k, v in data.items() if _room_selected(k)}
 
 def preprocessing(payload: Dict, data_point: Dict) -> Tuple[Dict, Dict]:
     """
