@@ -138,26 +138,12 @@ class InterfaceAgent(Agent):
                     k: temp_f_to_k(v) if k in temp_k_vars else v
                     for k, v in self.u.get('payload').items()
                     }
+                # Override (activate) only the inputs that are sent with a value, so each '<name>_u'
+                # travels with its '<name>_activate'. Until the gateway has answered (self.u is None)
+                # no overrides are sent and BOPTEST keeps its baseline control.
+                data.update({k[:-len('_u')] + '_activate': 1 for k in list(data) if k.endswith('_u')})
             else:
                 data = {} 
-
-            if self.manager_id == 'bestest_air':
-                activate_systems = {
-                      'con_oveTSetCoo_activate': 1,
-                      'con_oveTSetHea_activate': 1,
-                      'fcu_oveFan_activate': 1,
-                      'fcu_oveTSup_activate': 1
-                 }
-                data.update(activate_systems)
-
-            elif self.manager_id == 'bestest_hydronic':
-                activate_systems = {
-                      'ovePum_activate': 1,
-                      'oveTSetCoo_activate': 1,
-                      'oveTSetHea_activate': 1,
-                      'oveTSetSup_activate': 1
-                 }
-                data.update(activate_systems)
 
             _log.info('Inputs for BOPTEST advance "{}": {}'.format(self.manager_id, data))
             result = requests.post('{}'.format(self.url),
