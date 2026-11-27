@@ -79,7 +79,7 @@
       "^async\\.js$"
     ],
     "moduleNameMapper": {
-      "^utils/async$": "utils/async-jest.js"
+      "^(\\.\\./\\.\\./)?utils/async$": "<rootDir>/src/utils/async-jest.js"
     },
     "collectCoverageFrom": [
       "src/**/*.{js,jsx,ts,tsx}"
