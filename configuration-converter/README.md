@@ -220,7 +220,7 @@ docker run --rm \
 
 **Login users.** `web server` → `system users` is written to `20211103151730-system-user.json` in the web-server output folder: an existing file is rewritten, otherwise it is created. The web app's `services` container seeds these users from `web-app/docker/init/`.
 
-**Brick import.** Points are recognised by their Brick class, through `POINT_CLASS_TO_CANON` in `utils/brick_parser.py`. Points of other classes are skipped, and the output is written in a fixed (sorted) order. For example, `example_brick.ttl`'s hydronic setpoints (`Entering_Water_Temperature_Setpoint`, `Cooling_Temperature_Setpoint`, `Heating_Temperature_Setpoint`) are not mapped yet. The committed `config_Campus01-Building6000-Zone6101.config` still shows an older parser's output for them.
+**Brick import.** Points are recognised by their Brick class, through `POINT_CLASS_TO_CANON` in `utils/brick_parser.py`. Points of other classes are skipped, and the output is written in a fixed (sorted) order. For example, `example_brick.ttl`'s hydronic setpoints (`Entering_Water_Temperature_Setpoint`, `Cooling_Temperature_Setpoint`, `Heating_Temperature_Setpoint`) are not mapped yet. So the committed `config_Campus01-Building6000-Zone6101.config` lists only `ControlStagePump`.
 
 ## Extending
 
