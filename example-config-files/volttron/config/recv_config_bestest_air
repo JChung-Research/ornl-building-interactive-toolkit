@@ -4,5 +4,5 @@
     },
     "module": "app_agents.client",
     "topic": "devices/BOPTEST/bestest_air/control",
-    "class": "UI"
+    "class": "ui_init"
 }
