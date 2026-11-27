@@ -505,10 +505,14 @@ componentDidUpdate(prevProps: UnitsProps) {
       }
     };
 
-    // Open the containing building if it's closed, then scroll
-    if (unit && !this.state.openBuildings?.[bldgKey]) {
+    // Show the unit's campus tab (only the active tab panel is rendered) and open its building, then scroll
+    const unitCampus = unit?.campus || "Unknown";
+    if (unit && (this.state.activeCampus !== unitCampus || !this.state.openBuildings?.[bldgKey])) {
       this.setState(
-        prev => ({ openBuildings: { ...(prev.openBuildings || {}), [bldgKey]: true } }),
+        prev => ({
+          activeCampus: unitCampus,
+          openBuildings: { ...(prev.openBuildings || {}), [bldgKey]: true },
+        }),
         doScroll
       );
     } else {
@@ -953,6 +957,13 @@ componentDidUpdate(prevProps: UnitsProps) {
     return RoleType.Manager.granted(...(user?.role.split(" ") ?? [""]));
   }
 
+
+  userAccessibleBldgs() {
+    const { user } = this.props;
+    const access = (user?.bldgAccess ?? {}) as Record<string, boolean>;
+
+    return Object.keys(access).filter((k) => access[k]);
+  }
 
   isReadOnlyUser() {
     const { user } = this.props;
@@ -3417,6 +3428,10 @@ componentDidUpdate(prevProps: UnitsProps) {
     }
 
     const campusIds = Object.keys(campusGroups).sort();
+    // Default tab: the ?campus= campus (after the filter above it is the only one left), otherwise the first campus
+    const activeCampus =
+      this.state.activeCampus && campusIds.includes(this.state.activeCampus) ? this.state.activeCampus : campusIds[0];
+    const accessibleBldgs = this.userAccessibleBldgs();
 
     return (
       <div className={"dashboard"}>
@@ -3495,11 +3510,36 @@ componentDidUpdate(prevProps: UnitsProps) {
         )} */}
 
         <h1>Building Units</h1>
-        <Card elevation={1}>
+        {/* Campus tabs, ported from the Nov 2025 Dashboard. Switching tabs changes only
+            activeCampus: openBuildings must stay as it is, because the 60 s sensor poll covers every open building. */}
+        <Card className="campus-tabs" elevation={1}>
+          <Tabs
+            id="campus-tabs"
+            className={Classes.LARGE}
+            renderActiveTabPanelOnly
+            selectedTabId={activeCampus}
+            onChange={(id) => this.setState({ activeCampus: String(id) })}
+          >
             {campusIds.map((campusId) => {
+              // Nov 2025 rule: administrators see every building, other users only those they can access
+              const bldgNames = Object.keys(campusGroups[campusId])
+                .sort()
+                .filter((bldgName) => this.isAdmin() || accessibleBldgs.includes(bldgName));
+              const bldgCount = bldgNames.length;
               return (
-                    <div key={campusId} className="list campus-panel">
-                      {Object.keys(campusGroups[campusId]).sort()
+                <Tab
+                  id={campusId}
+                  key={campusId}
+                  title={
+                    <span className="campus-tab-title">
+                      <Icon icon={IconNames.MAP_MARKER} />
+                      <span className="campus-tab-text">{campusId}</span>
+                      <Tag minimal round>{bldgCount} bldg{bldgCount !== 1 ? "s" : ""}</Tag>
+                    </span>
+                  }
+                  panel={
+                    <div className="list campus-panel">
+                      {bldgNames
                       .map((bldgName) => {
                         const unitsInBldg = campusGroups[campusId][bldgName];
                         const isOpen = true;
@@ -4399,8 +4439,11 @@ componentDidUpdate(prevProps: UnitsProps) {
                         );
                       })}
                     </div>
+                  }
+                />
               );
             })}
+          </Tabs>
         </Card>
       </div>
 
