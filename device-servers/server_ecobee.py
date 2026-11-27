@@ -58,7 +58,7 @@ class building_data(Resource):
             return {'status':200, 'message':None, 'payload':{'output':data,'time':now}}
 
 class building_control(Resource):
-    '''Interface to get the operation information from FRP.''' 
+    '''Interface to send thermostat setpoints through the ecobee API.'''
     def put(self):
         global token
         now = strftime("%Y-%m-%d-%H-%M-%S", gmtime())
