@@ -3627,7 +3627,7 @@ componentDidUpdate(prevProps: UnitsProps) {
                                             <>
                                             <img className="bldg-image" src={selectedBldg?.imageUrl || "/images/placeholder_building.png"} alt={`Image for ${bldgName}`}/>
                                             <TextArea
-                                              value={selectedBldg?.description || `This is the '${bldgName}' on the '${selectedCampus.name}'`}
+                                              value={selectedBldg?.description || `This is the '${bldgName}' on the '${selectedCampus?.name ?? campusId}'`}
                                               readOnly
                                               fill
                                               growVertically
