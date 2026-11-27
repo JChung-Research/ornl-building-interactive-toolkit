@@ -236,7 +236,7 @@ docker compose --env-file web-app/.env down -v           # ORBIT containers, net
 | `middleware/certs/` | the gateway's self-signed certificate (step 5) |
 | `web-app/docker/certs/` | the web app's local certificates (step 5) |
 | `web-app/configs/*.config`, `middleware/agent_config/*_bestest_*`, `middleware/scripts/upgrade_*_bestest_*`, `web-app/web-client/.env_client` | `configure` (step 3) |
-| `web-app/web-server/public/static/` | the UI build (step 4) |
+| everything in `web-app/web-server/public/` except `README.md` | the UI build (step 4) |
 
 All of these are ignored by git. List them with `git clean -ndX` (a dry run), then remove what you no longer need. Note that `git clean -fdX` would also delete `web-app/.env`. On Linux, the InfluxDB folder belongs to root: `sudo rm -rf middleware/influxdb-data`.
 
@@ -278,6 +278,7 @@ Later builds reuse Docker's cache.
 | `BOPTEST reachable` fails | `BOPTEST_URL`, and `curl` from step 2. |
 | BOPTEST is reachable from the host but not from containers | On Linux, `host.docker.internal` is the Docker bridge gateway. A port that BOPTEST publishes only on `127.0.0.1` is not reachable there. Publish it on all interfaces, or use the host's LAN address in `BOPTEST_URL`. |
 | The middleware log shows `installed 0 agent(s)` | `configure` did not run before `docker compose build`. Run step 3, then step 5 again. |
+| http://localhost:3000 is blank or 404, or `web UI served` fails | step 4 did not run before `docker compose build`, so `web-app/web-server/public/` holds only its README. Run step 4, then step 5 again. |
 | The gateway log shows `No point-mapping file` | the `ui` image was built from an incomplete checkout. Rebuild it. |
 | `readings` pass but `command round trip` fails | the middleware log, for errors from `/advance`. |
 

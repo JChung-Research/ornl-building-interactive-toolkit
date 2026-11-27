@@ -40,6 +40,7 @@ docker build -f web-app/web-client/Dockerfile.build \
 - **Settings.** The build uses `web-client/.env`, overridden by `web-client/.env_client` if the converter has written one (copied in as `.env.production.local`).
 - **TLS-intercepting networks.** Add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false`.
 - **Order.** Build the UI **before** `docker compose build`, because the `app` image copies `web-server/public/` at build time.
+- **Not tracked.** `web-server/public/` is build output, so only its README is tracked. A fresh clone serves no UI until this step has run.
 
 ## Ports
 
