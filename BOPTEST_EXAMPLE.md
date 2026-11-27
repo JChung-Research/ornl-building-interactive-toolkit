@@ -212,8 +212,24 @@ docker run --rm \
   -v "$PWD/configuration-converter:/converter:ro" \
   -v /tmp/orbit-case2:/work -w /work \
   python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
-diff -r /tmp/orbit-case2/unit configuration-converter/quickstart/brick_bldg27/unit
 ```
+
+Then compare the output with the committed reference output. The order of the keys inside `zone_point_names` changes from run to run, so `diff` reports differences. Compare the files as JSON instead:
+
+```bash
+docker run --rm \
+  -v /tmp/orbit-case2/unit:/new:ro \
+  -v "$PWD/configuration-converter/quickstart/brick_bldg27/unit:/ref:ro" \
+  python:3.11-slim python -c "
+import json, os, sys
+new, ref = sorted(os.listdir('/new')), sorted(os.listdir('/ref'))
+same = new == ref and all(json.load(open('/new/' + f)) == json.load(open('/ref/' + f)) for f in new)
+print(len(new), 'files; same as the committed output (as JSON):', same); sys.exit(0 if same else 1)"
+```
+
+This prints `17 files; same as the committed output (as JSON): True`.
+
+**Checksum.** When this guide was tested on 2026-11-27, `bldg27.ttl` was 34,085 bytes with SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432`.
 
 **Expected result:**
 - The converter writes 17 files `unit/config_Campus-bldg27-<zone>.config`, one for each VAV zone served by AHU `AC07`.
