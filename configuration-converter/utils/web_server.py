@@ -45,20 +45,23 @@ def update_server_env(ws: dict, yaml_dir: str, setup_files_rel: List[str]) -> st
 
 def update_system_users_json(ws: dict, yaml_dir: str) -> str | None:
     """
-    Rewrite seeded system-user JSON if present; return path or None.
+    Write the seeded system-user JSON from 'system users*'; return path or None.
 
-    Expected file name: '20211103151730-system-user.json' in the resolved
-    server output directory. Entries are replaced, not merged.
+    File name: '20211103151730-system-user.json' in the resolved server output
+    directory. An existing file is rewritten, otherwise it is created. Entries
+    are replaced, not merged.
     """
 
     if "system users*" not in (ws or {}):
         return None
     out_dir = section_outdir(yaml_dir, ws, default="./")
     json_abs = os.path.join(out_dir, "20211103151730-system-user.json")
-    if not os.path.exists(json_abs):
-        return None
-    with open(json_abs, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    if os.path.exists(json_abs):
+        with open(json_abs, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    else:  # no seed file next to the YAML output: start from an empty upsert seed
+        os.makedirs(out_dir, exist_ok=True)
+        data = {"table": "User", "type": "upsert", "id": "id", "data": []}
     data["data"] = []
     for _, u in (ws.get("system users*") or {}).items():
         data["data"].append({
