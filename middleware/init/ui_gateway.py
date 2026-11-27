@@ -68,6 +68,7 @@ _time_accelerator_val = int(os.environ.get('TIME_ACCELERATOR', '1'))
 print("_time_accelerator_val: ", _time_accelerator_val)
 time_accelerator = _time_accelerator_val > 1
 _time_step_seconds = int(os.environ.get('TIME_STEP', '60'))  # simulation time step
+_boptest_sim_year = int(os.environ.get('BOPTEST_SIM_YEAR', str(datetime.now().year)))
 
 _CREATED_DBS: set[str] = set()
 
@@ -846,6 +847,17 @@ class building_control(Resource):
             system_meta = body_data[1]
             system_data = body_data[0] if first_key in ['ecobee', 'modbus', 'egauge', 'schneider'] else {first_key: body_data[0]}
 
+            # Sync timestamp with BOPTEST simulation clock (if present)
+            # Coordinator uses TIMEZONE=UTC, so BOPTEST 'time' = seconds since Jan 1 UTC.
+            # ui_gateway stores timestamp in UTC; local conversion happens in
+            # get_current_occupancy_state() via timezone_of().
+            _boptest_time_synced = False
+            _sd_vals = next(iter(system_data.values()), {})
+            if isinstance(_sd_vals, dict) and 'time' in _sd_vals:
+                _sim_seconds = _sd_vals.pop('time')
+                timestamp = datetime(_boptest_sim_year, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=_sim_seconds)
+                _boptest_time_synced = True
+
             print("system_meta: ", system_meta)
             print("system_data: ", system_data)
 
@@ -959,12 +971,11 @@ class building_control(Resource):
             else:
                 updated_u = next((v for k, v in u.items() if k in [f"manager.{key}" for key in system_data.keys()]), None)
 
-            # Wall-clock timestamp (or a stepped clock with TIME_ACCELERATOR > 1); stored in UTC,
-            # converted to local time in get_current_occupancy_state() via timezone_of().
-            if time_accelerator:
-                timestamp += timedelta(seconds=_time_step_seconds)
-            else:
-                timestamp = datetime.now(timezone.utc)
+            if not _boptest_time_synced:
+                if time_accelerator:
+                    timestamp += timedelta(seconds=_time_step_seconds)
+                else:
+                    timestamp = datetime.now(timezone.utc)
 
             # Persist to InfluxDB (same version & pattern as Alfalfa)
             try:
