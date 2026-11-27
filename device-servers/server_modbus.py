@@ -25,7 +25,7 @@ Floor2_room_mapping = {
 
 }
 
-file_name = "3147_power_data.json"
+file_name = "power_data.json"
 
 # ------------------------------------------------------------
 # Utility Functions

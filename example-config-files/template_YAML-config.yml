@@ -87,5 +87,5 @@ volttron:
       id:
       class:
       url:
-      hearbeat period:
+      heartbeat period:
       data point:

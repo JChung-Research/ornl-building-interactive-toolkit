@@ -56,7 +56,7 @@ FAN_MODE_REV = {v: k for k, v in FAN_MODE_MAP.items()}
 
 # ----------------- API SERVER CONFIG -----------------
 # Each thermostat must have a unique BACnet address + device instance.
-# NOTE: Use whatever you consider a "zone id" as the key (e.g., "3147-102", "Zone-1", etc.)
+# NOTE: Use whatever you consider a "zone id" as the key (e.g., "Zone-1", "Room-101", etc.)
 THERMOSTATS: List[Dict[str, Any]] = [
     # {"zone_id": "zone_1", "device_address": DEFAULT_DEVICE_ADDRESS, "device_instance": DEFAULT_DEVICE_INSTANCE},
     # {"zone_id": "zone_2", "device_address": DEFAULT_DEVICE_ADDRESS, "device_instance": DEFAULT_DEVICE_INSTANCE},

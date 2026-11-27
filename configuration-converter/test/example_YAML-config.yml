@@ -1,121 +1,6 @@
 building unit:
   config directory path: ./unit
   system 1:
-    campus*: ORNL
-    building*: "3147"
-    system*: "102"
-    local timezone: US/Eastern
-    building type: Medium office
-    operator: Mike
-    image: https://digipedia.tudelft.nl/app/uploads/2024/06/HBRoomSetup_Image_00.jpg
-    description: Building 3147 is a two-story office building with approximately 50 rooms located on the ORNL main campus.
-    zone point names*:
-        zoneairheatingsetpoint: ZoneAirHeatingSetpoint
-        zoneaircoolingsetpoint: ZoneAirCoolingSetpoint
-        hvacmode: HVACMode
-    default setpoints:
-        UnoccupiedHeatingSetPoint: 63
-        UnoccupiedCoolingSetPoint: 80
-        ZoneAirHeatingSetpoint: 65
-        ZoneAirCoolingSetpoint: 78
-        HVACMode: auto
-    schedule:
-      monday:
-        start: 8:00
-        end: 18:00
-      tuesday:
-        start: 8:00
-        end: 18:00
-      wednesday:
-        start: 8:00
-        end: 18:00
-      thursday:
-        start: 8:00
-        end: 18:00
-      friday:
-        start: 8:00
-        end: 18:00
-      saturday: always_off
-      sunday: always_off
-    chart configs:
-      chart 1:
-        chart type: line
-        selected variables:
-          variable 1: ZoneAirHeatingSetpoint
-          variable 2: ZoneAirCoolingSetpoint
-          variable 3: ZoneAirTemperature
-        visualization setting:
-          variable 1:
-            color: red
-            line width: 2
-            line dash: dashdot
-          variable 2:
-            color: blue
-            line width: 4
-            line dash: dot
-          variable 3:
-            color: olive
-            line width: 4
-            line dash: solid
-  system 2:
-    campus*: ORNL
-    building*: "3147"
-    system*: "103"
-    local timezone: US/Eastern
-    building type: Medium office
-    operator: Mike
-    image: https://digipedia.tudelft.nl/app/uploads/2024/06/HBRoomSetup_Image_00.jpg
-    description: Building 3147 is a two-story office building with approximately 50 rooms located on the ORNL main campus.
-    zone point names*:
-        zoneairheatingsetpoint: ZoneAirHeatingSetpoint
-        zoneaircoolingsetpoint: ZoneAirCoolingSetpoint
-        hvacmode: HVACMode
-    default setpoints:
-        UnoccupiedHeatingSetPoint: 63
-        UnoccupiedCoolingSetPoint: 80
-        ZoneAirHeatingSetpoint: 65
-        ZoneAirCoolingSetpoint: 78
-        HVACMode: auto
-    schedule:
-      monday:
-        start: 8:00
-        end: 18:00
-      tuesday:
-        start: 8:00
-        end: 18:00
-      wednesday:
-        start: 8:00
-        end: 18:00
-      thursday:
-        start: 8:00
-        end: 18:00
-      friday:
-        start: 8:00
-        end: 18:00
-      saturday: always_off
-      sunday: always_off
-    chart configs:
-      chart 1:
-        chart type: line
-        selected variables:
-          variable 1: ZoneAirHeatingSetpoint
-          variable 2: ZoneAirCoolingSetpoint
-          variable 3: ZoneAirTemperature
-        visualization setting:
-          variable 1:
-            color: red
-            line width: 2
-            line dash: dashdot
-          variable 2:
-            color: purple
-            line width: 4
-            line dash: dot
-          variable 3:
-            color: green
-            line width: 2
-            line dash: solid
-
-  system 3:
     campus*: BOPTEST
     building*: BESTEST-Air
     system*: bestest_air
@@ -202,7 +87,7 @@ building unit:
             marker size: 9
             marker symbol: star
 
-  system 4:
+  system 2:
     campus*: BOPTEST
     building*: BESTEST-Hydronic
     system*: bestest_hydronic
@@ -334,7 +219,7 @@ web server:
       read only: False
     user 4:
       name: Personal User
-      email: system-user@example.com
+      email: personal-user@example.com
       password: ChAnGe_ThIs_PaSsWoRd_0x2E
       role: user
       building access: 
@@ -353,7 +238,7 @@ web client:
 volttron:
   config directory path: "./"
   vip address: tcp://127.0.0.1:23921
-  instance name: "central_frp"
+  instance name: "orbit"
   message bus: zmq
 
   agent info*: 
@@ -362,7 +247,7 @@ volttron:
       id: bestest_air
       class: control_init
       url: http://api.boptest.net
-      hearbeat period: 5
+      heartbeat period: 30
       data point:
         fcu_oveTSup_u:
           type: float
@@ -409,7 +294,7 @@ volttron:
       id: bestest_hydronic 
       class: control_init
       url: http://api.boptest.net
-      hearbeat period: 5
+      heartbeat period: 30
       data point:
         oveTSetSup_u:
           type: float
@@ -442,27 +327,4 @@ volttron:
         reaQHea_y:
           type: float
           units: W
-          timezone: UTC
-    agent 3:
-      campus: ORNL
-      id: "3147" 
-      class: ecobee_init
-      url: http://host.docker.internal:5005
-      hearbeat period: 30
-      data point:
-        ZoneTemperature:
-          type: float
-          units: F
-          timezone: UTC
-        desiredHeat:
-          type: float
-          units: F
-          timezone: UTC
-        desiredCool:
-          type: float
-          units: F
-          timezone: UTC
-        HVACMode:
-          type: bool
-          units: None
           timezone: UTC
