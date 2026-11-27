@@ -419,10 +419,8 @@ class Dashboard extends React.Component<UnitsProps, UnitsState> {
     this.sensorDataInterval = setInterval(() => {
       if (!this.state.pollSensorData) return;
 
-      const openBldg = Object.keys(this.state.openBuildings || {})[0];
-      if (!openBldg) return;
-
-      this.getVoltData(openBldg);
+      // poll every open building (the later design opens all of them), not only the first one
+      Object.keys(this.state.openBuildings || {}).forEach((openBldg) => this.getVoltData(openBldg));
     }, 5000 * 12);// * 5);
   }
 
