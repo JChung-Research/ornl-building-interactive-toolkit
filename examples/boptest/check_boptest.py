@@ -8,7 +8,8 @@ It checks, for BESTEST Air and BESTEST Hydronic:
   1. BOPTEST answers at BOPTEST_URL.
   2. Readings from the test case arrive in InfluxDB (the dashboard's data source).
   3. A command written through the UI gateway (the path the dashboard uses) reaches
-     BOPTEST and comes back as the test case's reported input value.
+     BOPTEST and comes back as the test case's reported input value. The value from
+     before the check is then written back through the gateway.
 
 and that the web application serves the operator UI.
 """
@@ -82,8 +83,25 @@ for case in CASES:
     shown = ", ".join(f"{k}={v[0]:.2f}" if isinstance(v[0], (int, float)) else f"{k}={v[0]}" for k, v in sorted(snap.items()))
     report(f"{case}: readings in InfluxDB", counts.get(case, 0) >= 20, f"{counts.get(case, 0)} values stored; latest: {shown}")
 
-# 3. Command round trip through the UI gateway
+def write_back(body, command, old):
+    """Post the round trip's body again with the command at its value from before the check.
+
+    Returns None when the gateway accepted it, otherwise the reason. It does not wait for BOPTEST.
+    """
+    body["params"]["data"][command] = old
+    try:
+        r = requests.post(f"{GATEWAY}/gs", json=body, timeout=15)
+        if r.ok and r.json().get("status") == 200:
+            return None
+        return f"gateway answered {r.status_code} {r.text[:200]}"
+    except Exception as exc:
+        return f"{exc.__class__.__name__}: {exc}"
+
+
+# 3. Command round trip through the UI gateway. Afterwards the value read before the check is written back, so
+# that the run goes on with the room's own value; the readings show the raised value for a few steps.
 for case, (unit_file, command) in CASES.items():
+    accepted = None   # (body, old value) once the gateway has accepted the raised value
     try:
         unit = json.load(open(unit_file, encoding="utf-8"))
         snap = latest(case)
@@ -101,6 +119,7 @@ for case, (unit_file, command) in CASES.items():
         if not (r.ok and r.json().get("status") == 200):
             report(f"{case}: command round trip", False, f"gateway answered {r.status_code} {r.text[:200]}")
             continue
+        accepted = (body, old)
         seen = None
         for _ in range(16):   # up to 8 minutes, polled every 30 s; one BOPTEST step per heartbeat (5 s in boptest_YAML-config.yml)
             time.sleep(30)
@@ -111,11 +130,19 @@ for case, (unit_file, command) in CASES.items():
             if match:
                 seen = match[0]
                 break
-        report(f"{case}: command round trip", seen is not None,
-               f"{command} {old:.1f} -> {new:.1f} °F written via {GATEWAY}/gs; "
-               + (f"BOPTEST reported {seen:.2f} °F back" if seen is not None else "value never came back from BOPTEST"))
+        ok = seen is not None
+        detail = (f"{command} {old:.1f} -> {new:.1f} °F written via {GATEWAY}/gs; "
+                  + (f"BOPTEST reported {seen:.2f} °F back" if ok else "value never came back from BOPTEST"))
     except Exception as exc:
-        report(f"{case}: command round trip", False, f"{exc.__class__.__name__}: {exc}")
+        ok, detail = False, f"{exc.__class__.__name__}: {exc}"
+    if accepted is not None:
+        error = write_back(accepted[0], command, accepted[1])
+        if error is None:
+            detail += f"; restored to {accepted[1]:.1f} °F"
+        else:
+            ok = False
+            detail += f"; restoring {accepted[1]:.1f} °F failed: {error}"
+    report(f"{case}: command round trip", ok, detail)
 
 # 4. Operator UI is served
 try:
