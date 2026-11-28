@@ -64,6 +64,8 @@ reported_systems: set = set()  # system_ids that have sent at least one reading
 t_bldg: Dict[str, Dict[str, Any]] = {}
 
 # Logical clock: the time stamp of the readings, also used for the schedule and holiday checks.
+#   BOPTEST: the simulated time of the test case, which comes with its readings (set per system in building_control).
+#   For readings without a time:
 #   TIME_ACCELERATOR unset or 1: the wall clock.
 #   TIME_ACCELERATOR > 1: a stepped clock with one clock per system. Each reading of a system moves that system's
 #   clock forward by TIME_STEP seconds. Set TIME_STEP to BOPTEST's step (300 s) to follow BOPTEST's simulated time.
@@ -894,15 +896,19 @@ class building_control(Resource):
             system_data = body_data[0] if first_key in ['ecobee', 'modbus', 'egauge', 'schneider'] else {first_key: body_data[0]}
 
             # Sync timestamp with BOPTEST simulation clock (if present)
-            # Coordinator uses TIMEZONE=UTC, so BOPTEST 'time' = seconds since Jan 1 UTC.
+            # BOPTEST 'time' = seconds since Jan 1 (UTC) of BOPTEST_SIM_YEAR. The InterfaceAgent sends it with the
+            # readings of each BOPTEST system, one system per request, and every test case has its own calendar
+            # (a scenario starts on its own day of the year). So the time is taken out of every system's data,
+            # which keeps it out of y, y_raw and InfluxDB, and stamps that system's reading.
             # ui_gateway stores timestamp in UTC; local conversion happens in
             # get_current_occupancy_state() via timezone_of().
             _boptest_time_synced = False
-            _sd_vals = next(iter(system_data.values()), {})
-            if isinstance(_sd_vals, dict) and 'time' in _sd_vals:
-                _sim_seconds = _sd_vals.pop('time')
-                ts = datetime(_boptest_sim_year, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=_sim_seconds)
-                _boptest_time_synced = True
+            for _sys_key, _sd_vals in system_data.items():
+                if isinstance(_sd_vals, dict) and 'time' in _sd_vals:
+                    _sim_seconds = _sd_vals.pop('time')
+                    ts = datetime(_boptest_sim_year, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=_sim_seconds)
+                    _boptest_time_synced = True
+                    print(f"[INFO] BOPTEST time of '{_sys_key}': {_sim_seconds} s -> {ts}")
 
             # Time stamp of this reading. In the stepped mode every system has its own clock, so that the readings
             # of one system move forward by exactly TIME_STEP, however many systems report to the gateway.
