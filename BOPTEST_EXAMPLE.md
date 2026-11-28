@@ -167,8 +167,7 @@ It prints the 14 files it generated, then the 13 copies, and ends with:
 > Run `configure` **before** step 5. The agent configurations and the UI settings are built into the images. If you change the YAML later:
 > 1. Run `configure` again.
 > 2. Stop ORBIT and delete `middleware/influxdb-data/` (step 9).
-> 3. Repeat steps 4 and 5.
-> 4. Restart the UI gateway with `docker compose --env-file web-app/.env restart ui`. The gateway reads the unit configs (time zone, schedule, default setpoints) only when it starts, and `up -d` does not recreate it for a changed config.
+> 3. Repeat steps 4 and 5. ORBIT was stopped in item 2, so step 5 starts a new UI gateway, and the gateway reads the new unit configs (time zone, schedule, default setpoints) when it starts.
 
 ## 4. Build the operator UI
 
