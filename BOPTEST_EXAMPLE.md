@@ -22,9 +22,10 @@ You only need **Docker**: Python, Node.js and the build tools all run inside con
 | Step 5, `docker compose build` | about 4.5 min without Docker's cache (273 s); about 3 min with it (172 s) |
 | Step 5, `docker compose up -d` | 14 s |
 | First data from BOPTEST | about 70 s after `up` (69 s) when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
-| Step 7, the check | about 4 min right after a first start (248 s: about 2 min waiting for data, then the checks); about 2 min once data flow (129 s) |
+| Step 7, the check | about 70 s once data flow (68 s in our test run, 5 s heartbeat). With the 30 s heartbeat and right after a first start, it took 248 s. |
 | **Steps 3–7 in total** | **about 11–12 min** (681 s = 4 + 142 + 273 + 14 + 248 s) |
 | Charts with a whole occupied period | Hydronic after about 17 min of running, Air after about 41 min (see [Time stamps and dates](#time-stamps-and-dates)) |
+| The whole 14-day scenario | about 5.6 h (5 h 36 min in our test run) |
 
 The first download of the base images, and of BOPTEST with option A, adds to this, depending on your network. The times were measured with option A (a local BOPTEST).
 
@@ -37,7 +38,7 @@ The first download of the base images, and of BOPTEST with option A, adds to thi
 | Docker Engine or Docker Desktop | with BuildKit (the default since Docker 23) | Tested with 29.9.2 and 29.9.3. |
 | Docker Compose | v2.20 or later | The `include:` directive needs 2.20. Check with `docker compose version`. Tested with v5.6.1 and v5.7.0. |
 | git | any | Clone with git, so that the repository's `.gitattributes` keeps the scripts that run in Linux containers with LF line endings, also on Windows. |
-| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 100 MB per hour of running. |
+| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 140 MB after a whole 14-day run (139 MB in ours), almost all InfluxDB's fixed overhead and its own `_internal` database. ORBIT's own readings for the 14 days are about 0.2 MB. |
 | Memory | 8 GB or more for Docker | The web-server and client builds are the largest consumers. |
 | Network | internet access during the first build | npm, PyPI, Docker Hub and GitHub |
 
@@ -219,7 +220,7 @@ docker compose --env-file web-app/.env logs middleware | grep installed      # P
 docker compose --env-file web-app/.env logs --tail 20 ui
 ```
 
-- **Middleware log.** Within about 1.5 min after `up`, it shows `installed 4 agent(s)`. `start.sh` waits 30 s for VOLTTRON, then installs the Interface/Recv agent pair for each test case.
+- **Middleware log.** Within about 1.5 min after `up`, it shows `installed 4 agent(s)`. `start.sh` waits 30 s for VOLTTRON, then installs the Recv agents and then the Interface agents of the two test cases. The receivers come first, so that they are subscribed before the first readings are published.
 - **UI gateway log.** Once BOPTEST answers, it prints lines starting with `Writing.. bestest_air` and `Writing.. bestest_hydronic` every 5 s. This is usually within about 2 min.
   - Right after `up` the log shows only the gateway's start-up lines, which is normal. Among them are `Loaded 2 unit configs from /app/unit_configs` and, for each room, a line `defaults from the unit config` that ends with `time zone=UTC`.
   - With each reading it also prints the simulated time, for example `BOPTEST time of 'bestest_air': 28858200 s -> 2019-12-01 00:10:00+00:00`.
@@ -272,12 +273,22 @@ Air's first day is a Sunday, so its zone setpoints stay at the unoccupied 62/84 
 | Air, Monday 2019-12-02, 08:00 and 17:00 | 32 h and 41 h | 32 min and 41 min |
 | The whole scenario | 14 days | 5.6 h (5 h 36 min) |
 
+Measured in our test run: 7.9, 16.9, 31.9 and 40.9 min after the scenario's first step.
+
 - **The switching.** It was confirmed on the simulated time in our runs:
   - **Occupancy** is 1 from 08:00, and 0 from 17:05. The schedule's end is inclusive, so 17:00 still counts as occupied.
   - **The zone setpoints** that BOPTEST reports change one step later, at 08:05 and 17:10. The middleware computes the new setpoints from the reading that crosses the switch, and BOPTEST reports them with the next one.
   - **Charts.** With 15-minute buckets, the chart shows an in-between value in the 08:00 and 17:00 buckets, for example 67.3 °F between 62 and 70 °F.
-- **The first reading can be missing.** The agent that receives the readings starts after the one that sends them, so a room's first reading can be lost. The stored stamps then start at 00:10 instead of 00:05.
-- **The scenario ends after 14 simulated days.** That is about 5.6 h of running. No run of ours went that long. For a new run, stop ORBIT, delete `middleware/influxdb-data/`, and start again.
+- **The first step runs on BOPTEST's own control.**
+  - The agents that receive the readings start before the ones that send them, so a room's first reading (00:05) is stored.
+  - ORBIT's middleware answers only after that first reading. So the first step, 00:00–00:05, runs on BOPTEST's baseline control, and the first stored reading shows BOPTEST's baseline values, for example a supply air temperature of 69.8 °F.
+  - From the second step on, BOPTEST runs with ORBIT's commands.
+  - In an earlier test run, before this start order, the readings of 00:05 to 00:15 were lost, and the first four steps ran on the baseline.
+- **The scenario ends after 14 simulated days,** after about 5.6 h of running (5 h 36 min in our test run).
+  - The Interface agents then stop stepping and release their BOPTEST tests (`PUT /stop`), so BOPTEST's workers are free again.
+  - Nothing more is written, and the charts keep the 14 days.
+  - The check (step 7) no longer passes after the end: no new reading can come back, so both round trips fail after 8 min each, and it reports 4/6.
+  - For a new run, stop ORBIT, delete `middleware/influxdb-data/`, and start again.
 - **The charts must be set to these dates.** The charts' default window and the *Past …* buttons count back from now, so they show none of these readings. Set each chart's *Start Time* and *End Time* to the room's dates; step 6 says how.
 
 ## 6. Log in and look at the dashboards
@@ -310,7 +321,8 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
       - Air: the supply air temperature (`fcu_oveTSup_u`, 74 °F) and the fan (`fcu_oveFan_u`, 0.9);
       - Hydronic: the supply water temperature (`oveTSetSup_u`, 74 °F) and the pump (`ovePum_u`, 1).
     - **What BOPTEST does with it.** BOPTEST applies these supply-side overrides directly, which bypasses its own zone controllers. The zone setpoints (`con_oveTSetHea_u` and `con_oveTSetCoo_u` for Air, `oveTSetHea_u` and `oveTSetCoo_u` for Hydronic) are stored and plotted, but they do not drive the equipment.
-    - **What the room temperature follows:** the supply temperature, the weather and BOPTEST's internal gains, not the setpoint lines. In our runs the zone temperature did not step when the setpoints switched, and it moved when the supply temperature changed.
+    - **What the room temperature follows:** the supply temperature, the weather and BOPTEST's internal gains, not the setpoint lines. In our runs the room warmed from 08:00 every day, Sunday included, when BOPTEST's own lights and plug loads switch on. Heating and cooling followed the room temperature, not the setpoint switches.
+    - **Heating power in Chart 1.** Chart 1's variable selector can show *Heating power consumption* instead of *Cooling power consumption*. That changes only the display. The configuration shows cooling power, which is 0 on the cold days.
     - **Why it is kept.** The example demonstrates data streaming and command transmission, not closed-loop zone control. For BOPTEST's zone controllers to follow the setpoints, the supply-side values would have to be left out of the commands.
   - **Room Control** holds four parts:
     - *Setpoints* opens when you click it. It has these sliders:
@@ -367,6 +379,9 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
 - **Chart dates.**
   - Your charts show BOPTEST's scenario dates in 2019, and the two rooms are on different dates.
   - A whole occupied period is in the data after about 17 min of running for Hydronic, and after about 41 min for Air.
+  - **Where the daily humps come from.** They come from BOPTEST's own lights and plug loads, on from 08:00 to 18:00 every day (lights about 57 → 565 W, plugs about 26 → 259 W), and from the sun, not from the setpoints.
+    - In Air, cooling runs in the afternoons, when the room rises above the 74 °F supply air. Heating runs at night and in the morning, mirroring the room temperature.
+    - In Hydronic, the CO₂ shows BOPTEST's occupants at home at night and at weekends.
 
 ## 7. Run the automatic check
 
@@ -387,24 +402,26 @@ docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run -
 
 - **BOPTEST URL.** The check uses `http://host.docker.internal:8000`, or `BOPTEST_URL` if you set it in step 2. Set it again in a new shell.
 - **Network.** The check joins the network `orbit_default`, which is the network of the Compose project `orbit` started in step 5. If you started ORBIT under another project name (`COMPOSE_PROJECT_NAME` in `web-app/.env`, or `-p`), set `ORBIT_NETWORK=<project>_default`.
-- **Runtime.** About 4 min right after a first start, half of it waiting for the first data; about 2 min once data are flowing.
+- **Runtime.** About 70 s once data are flowing (68 s in our test run). Right after `up -d` it first waits for the data, which arrive about a minute after `up`.
+- **Run it during the scenario.** After the scenario's end (about 5.6 h of running) no new reading comes back, so the two round trips fail and the check reports 4/6.
 - **Waiting limit.** The check waits up to 15 min for data. If BOPTEST's workers are still busy (step 5), wait until the gateway log shows `Writing..` lines before you start it, or set `WAIT_MINUTES=30`.
 
-**Output of a test run.** This is from a short Windows test run on a first start, where BOPTEST was on port 8040. That run came before the write-back, so its round-trip lines do not end with `; restored to 74.0 °F`. The output is abridged, and `…` marks values that were not recorded.
-- The first start shows the configured values: Air `SupplyAirSetpoint=74.00` and `SupplyFanSpeed=0.90`, Hydronic `SupplyHeaterSetpoint=74.00` and `ControlStagePump=1.00`.
-- The zone setpoints are the unoccupied 62/84 °F, because both rooms start at midnight.
+**Output of a test run.** This is from a Windows test run with BOPTEST on port 8040. The check ran last, after 50 min of running with the defaults only.
+- The latest values are the configured ones: Air `SupplyAirSetpoint=74.00` and `SupplyFanSpeed=0.90`, Hydronic `SupplyHeaterSetpoint=74.00` and `ControlStagePump=1.00`.
+- The zone setpoints are the unoccupied 62/84 °F, because both rooms were at night in simulated time.
 
 ```
 [PASS] BOPTEST reachable: http://host.docker.internal:8040/version -> 200 {"status":200,"message":"Queried the version number successfully.","payload":{"v
-  waiting for InfluxDB data (InfluxDBClientError)
-  waiting for data: …
-[PASS] bestest_air: readings in InfluxDB: 44 values stored; latest: …, SupplyAirSetpoint=74.00, …, SupplyFanSpeed=0.90, ZoneAirCoolingSetpoint=84.00, ZoneAirHeatingSetpoint=62.00, …
-[PASS] bestest_hydronic: readings in InfluxDB: 27 values stored; latest: ControlStagePump=1.00, …, SupplyHeaterSetpoint=74.00, …, ZoneOperativeCoolingSetpoint=84.00, ZoneOperativeHeatingSetpoint=62.00, …
-[PASS] bestest_air: command round trip: SupplyAirSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; BOPTEST reported 76.00 °F back
-[PASS] bestest_hydronic: command round trip: SupplyHeaterSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; BOPTEST reported 76.00 °F back
-[PASS] web UI served: GET / -> 200; static/js/main.<hash>.js -> 200
+[PASS] bestest_air: readings in InfluxDB: 6534 values stored; latest: CoolingPowerConsumption=0.00, HeatingPowerConsumption=1568.60, Occupancy=0.00, SupplyAirSetpoint=74.00, SupplyAirflowRate=0.50, SupplyFanPowerConsumption=126.15, SupplyFanSpeed=0.90, ZoneAirCoolingSetpoint=84.00, ZoneAirHeatingSetpoint=62.00, ZoneAirTemperature=68.91, ZoneCo2Concentration=411.04
+[PASS] bestest_hydronic: readings in InfluxDB: 5328 values stored; latest: ControlStagePump=1.00, HeatingPowerConsumption=285.24, Occupancy=0.00, PumpPowerConsumption=12.25, SupplyHeaterSetpoint=74.00, ZoneCo2Concentration=727.60, ZoneOperativeCoolingSetpoint=84.00, ZoneOperativeHeatingSetpoint=62.00, ZoneOperativeTemperature=66.44
+[PASS] bestest_air: command round trip: SupplyAirSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; BOPTEST reported 76.00 °F back; restored to 74.0 °F
+[PASS] bestest_hydronic: command round trip: SupplyHeaterSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; BOPTEST reported 76.00 °F back; restored to 74.0 °F
+[PASS] web UI served: GET / -> 200; static/js/main.0a9463d2.js -> 200
+
 6/6 checks passed
 ```
+
+The first line is cut at 80 characters by the check itself. During the check the supply setpoints were raised for 6 readings (30 simulated minutes, 30 s of wall clock), and they read 74 °F again from the next one.
 
 The latest values depend on when the check runs. For example, `Occupancy` and the zone setpoints follow the schedule on the simulated time ([Time stamps and dates](#time-stamps-and-dates)).
 
@@ -473,13 +490,13 @@ Delete the folder after `down -v`:
 rm -rf middleware/influxdb-data          # Linux: sudo rm -rf …   PowerShell: Remove-Item -Recurse -Force middleware\influxdb-data
 ```
 
-**BOPTEST tests outlive ORBIT** (option A). Stopping ORBIT does not stop the BOPTEST tests it started. BOPTEST ends them after 15 min without requests, or when BOPTEST itself is stopped.
+**BOPTEST tests outlive ORBIT** (option A). Stopping ORBIT does not stop the BOPTEST tests it started. BOPTEST ends them after 15 min without requests, or when BOPTEST itself is stopped. A scenario that has run to its end is different: ORBIT then releases its tests itself (step 5, *Time stamps and dates*).
 
 **Files the steps left in the clone.** All of these are ignored by git:
 
 | Path | Created by |
 |---|---|
-| `middleware/influxdb-data/` | InfluxDB data (step 5); about 100 MB per hour of running |
+| `middleware/influxdb-data/` | InfluxDB data (step 5); about 140 MB after a whole 14-day run, almost all InfluxDB's own overhead |
 | `middleware/certs/`, `web-app/docker/certs/` | local certificates (step 5); may be empty |
 | `examples/boptest/generated/` | `configure` (step 3): the converter's raw output |
 | `configuration-converter/utils/__pycache__/` | `configure` (step 3): Python bytecode |
@@ -534,7 +551,7 @@ The first build downloads several GB of images and packages. It compiles the Rea
 
 ### BOPTEST workers stay busy
 
-- **Why it happens.** Each start of the middleware selects a new BOPTEST test for each case. BOPTEST ends a test only after **15 minutes without requests**, and stopping ORBIT, even with `down -v`, does not stop it.
+- **Why it happens.** Each start of the middleware selects a new BOPTEST test for each case. BOPTEST ends a test only after **15 minutes without requests**, and stopping ORBIT, even with `down -v`, does not stop it. Only at the scenario's end does ORBIT release its tests itself.
 - **The effect.** With two workers, an ORBIT start within 15 min of the previous stop waits until the old tests have timed out. The test run measured delays of about 4.5 and 7 min; the first data arrived right after the old tests ended.
 - **What to do.** With option A: wait, restart BOPTEST, or start it with more workers (`--scale worker=4`). With option B, the public service manages its own workers.
 

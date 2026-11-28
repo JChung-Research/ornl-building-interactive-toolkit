@@ -62,7 +62,7 @@ BOPTEST is used through the `control_init` controller (class `control_init` in t
 - `PUT /scenario`, with `time_period: peak_heat_day` and `electricity_price: highly_dynamic`;
 - `PUT /step`, with 300 s.
 
-On every heartbeat, the agent calls `POST /advance` with the current control values. The heartbeat is 5 s in the BOPTEST example (`heartbeat period` in `../examples/boptest/boptest_YAML-config.yml`), so BOPTEST runs 60 times faster than the wall clock; v0.1.0's examples use 30 s. Each value `<name>_u` travels with its flag `<name>_activate`. Until the UI gateway has answered for the first time, the agent sends no overrides, so BOPTEST runs its baseline control. Temperatures are converted from °F to K on the way to BOPTEST and back to °F on the way out, for every point marked `units: K`.
+On every heartbeat, the agent calls `POST /advance` with the current control values. The heartbeat is 5 s in the BOPTEST example (`heartbeat period` in `../examples/boptest/boptest_YAML-config.yml`), so BOPTEST runs 60 times faster than the wall clock; v0.1.0's examples use 30 s. Each value `<name>_u` travels with its flag `<name>_activate`. Until the UI gateway has answered for the first time, the agent sends no overrides, so BOPTEST runs its baseline control. After the scenario's end BOPTEST answers each step with status 200 and an empty payload. The agent then logs BOPTEST's message once, publishes nothing, stops stepping and releases the test with `PUT /stop/<testid>`. Temperatures are converted from °F to K on the way to BOPTEST and back to °F on the way out, for every point marked `units: K`.
 
 - **`BOPTEST_URL`** (environment variable of the `middleware` service) overrides the `url` in the agent configs. For example, `BOPTEST_URL=http://host.docker.internal:8040` reaches a BOPTEST on another port.
 - **`host.docker.internal`** reaches the host on Docker Desktop and, through `extra_hosts: host-gateway`, on Linux too.
@@ -73,6 +73,7 @@ On every heartbeat, the agent calls `POST /advance` with the current control val
   - **Wall clock**, otherwise. This is the default for readings without `time`.
 
   `middleware/docker-compose.yml` passes the three variables to the `ui` service, with the defaults `TIME_ACCELERATOR=1`, `TIME_STEP=60` and `BOPTEST_SIM_YEAR=2019`. Set them in `web-app/.env`, read with `--env-file`, or in the shell.
+- **Sensor requests.** `get_temperature_setpoints` (`POST /gs`) returns a system's readings for the requested window. A request without a window gets the 6 hours up to the system's newest stored reading, or up to now when nothing is stored. The gateway stores nothing for a system whose post carries no values.
 
 ### Unit configs and startup defaults
 
