@@ -62,7 +62,7 @@ BOPTEST is used through the `control_init` controller (class `control_init` in t
 - `PUT /scenario`, with `time_period: peak_heat_day` and `electricity_price: highly_dynamic`;
 - `PUT /step`, with 300 s.
 
-On every heartbeat (30 s in the BOPTEST example), the agent calls `POST /advance` with the current control values. Each value `<name>_u` travels with its flag `<name>_activate`. Until the UI gateway has answered for the first time, the agent sends no overrides, so BOPTEST runs its baseline control. Temperatures are converted from °F to K on the way to BOPTEST and back to °F on the way out, for every point marked `units: K`.
+On every heartbeat, the agent calls `POST /advance` with the current control values. The heartbeat is 5 s in the BOPTEST example (`heartbeat period` in `../examples/boptest/boptest_YAML-config.yml`), so BOPTEST runs 60 times faster than the wall clock; v0.1.0's examples use 30 s. Each value `<name>_u` travels with its flag `<name>_activate`. Until the UI gateway has answered for the first time, the agent sends no overrides, so BOPTEST runs its baseline control. Temperatures are converted from °F to K on the way to BOPTEST and back to °F on the way out, for every point marked `units: K`.
 
 - **`BOPTEST_URL`** (environment variable of the `middleware` service) overrides the `url` in the agent configs. For example, `BOPTEST_URL=http://host.docker.internal:8040` reaches a BOPTEST on another port.
 - **`host.docker.internal`** reaches the host on Docker Desktop and, through `extra_hosts: host-gateway`, on Linux too.
