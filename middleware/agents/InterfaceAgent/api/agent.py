@@ -90,6 +90,7 @@ class InterfaceAgent(Agent):
         self.building_id = self.config.get('building') or (_parts[1] if len(_parts) > 2 else None)
         self.manager_id = self.config.get('manager') or (_parts[2] if len(_parts) > 2 else None)
         self.u = None
+        self._scenario_ended = False   # BOPTEST: set once the scenario's end is reached
         self._last_sent_signals = {}
         self._last_sent_time = {}
 
@@ -126,6 +127,8 @@ class InterfaceAgent(Agent):
 
         # BOPTEST API inputs to activate all building systems in the test case
         if self.building_id == 'BOPTEST':
+            if self._scenario_ended:
+                return
             # Check the temperature variables whose unit is Kelvin to convert it to Fahrenheit degree, using 'interface_config' files
             # Temperatures exchanged with BOPTEST in kelvin: old configs mark them unit 'F' (app side),
             # converter-generated configs mark them units 'K' (BOPTEST side).
@@ -216,6 +219,11 @@ class InterfaceAgent(Agent):
 
         if result['status'] == 200:
             if self.building_id == 'BOPTEST':
+                if not result.get('payload'):
+                    # After the scenario's end time BOPTEST answers 200 with an empty payload and the message
+                    # 'End of test case scenario time period reached.': stop stepping and publish nothing.
+                    self.end_of_scenario(result.get('message'))
+                    return
                 _log.info('Advance result: {}'.format(result.get('payload')))
                 raw_data = {
                         k: temp_k_to_f(v) if k in temp_k_vars else v
@@ -248,6 +256,18 @@ class InterfaceAgent(Agent):
         else:
             _log.error('Error during the access to the drivers: ' + result['message'])
 
+
+    def end_of_scenario(self, message):
+        """Stop stepping BOPTEST after the scenario's end, and release the test so that its worker is free."""
+        self._scenario_ended = True
+        _log.info('[BOPTEST] "{}": {} No more steps.'.format(self.manager_id, message))
+        base, _, testid = self.url.rpartition('/advance/')   # self.url is <BOPTEST>/advance/<testid> (control_init)
+        stop_url = '{}/stop/{}'.format(base, testid)
+        try:
+            r = requests.put(stop_url, headers=API_HEADER, timeout=30)
+            _log.info('[BOPTEST] PUT {}: {} {}'.format(stop_url, r.status_code, r.text[:200]))
+        except Exception as e:
+            _log.warning('[BOPTEST] PUT {} failed: {}'.format(stop_url, e))
 
     def subscribe(self):
         """

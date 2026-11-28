@@ -1040,7 +1040,10 @@ class building_control(Resource):
             try:
                 # print("body: ", body)
                 # print("system_data: ", system_data)
-                if system_data != {} : _write_influx_for_systems(list(system_data.keys()), ts)
+                # Only systems that sent values: an empty post (for example BOPTEST after the scenario's end) would
+                # write the last snapshot again under a wall-clock stamp.
+                written = [key for key, values in system_data.items() if values]
+                if written: _write_influx_for_systems(written, ts)
             except Exception as e:
                 print(f"[WARN] Influx logging skipped due to error: {e}")
 
