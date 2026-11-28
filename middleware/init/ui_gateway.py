@@ -60,6 +60,7 @@ u_o: Dict[str, Dict[str, Any]] = {}
 occ_state: Dict[str, str] = {}
 u_frontend_updated: set = set()  # system_ids with frontend-set values, not yet delivered to InterfaceAgent
 u_frontend_configured: set = set()  # system_ids that have been configured by frontend at least once
+reported_systems: set = set()  # system_ids that have sent at least one reading
 t_bldg: Dict[str, Dict[str, Any]] = {}
 
 # Logical clock: the time stamp of the readings, also used for the schedule and holiday checks.
@@ -820,6 +821,10 @@ class agent_control(Resource):
         else:
             # Single zone request
             system_id = f"manager.{manager_id}"
+            if system_id not in reported_systems:
+                # No control values before the system's first reading: the occupancy, and so the setpoints, are
+                # evaluated at the time of the readings (see building_control), which is not known before that.
+                return {'status': 200, 'payload': {}}
             u_frontend_updated.discard(system_id)
             return {
                 'status': 200,
@@ -1022,6 +1027,9 @@ class building_control(Resource):
             else:
                 updated_u = next((v for k, v in u.items() if k in [f"manager.{key}" for key in system_data.keys()]), None)
 
+            # The occupancy-dependent control values of these systems are now up to date: agent_control may deliver them.
+            reported_systems.update(f"manager.{key}" for key in system_data.keys())
+
             # Persist to InfluxDB (same version & pattern as Alfalfa)
             try:
                 # print("body: ", body)
@@ -1103,6 +1111,31 @@ api_web.add_resource(auth, '/auth')
 api_web.add_resource(ui_control, '/gs')
 api_middleware.add_resource(agent_control, '/get_point')
 api_middleware.add_resource(building_control, '/set_point')
+
+
+def seed_unit_defaults() -> None:
+    """Give every configured unit its schedule and default setpoints at startup, without a manual Save.
+
+    The unit configs (see _load_unit_configs) hold what the web server stores for a new unit. This does what
+    the web server's config service does when a unit is saved (set_schedule and set_temperature_setpoints), so
+    that the control signals sent to BOPTEST follow the configured schedule and setpoints. They are delivered
+    after the first reading of the system (agent_control), when its occupancy is known.
+    """
+    for cfg in _UNIT_CONFIGS:
+        system_id = f"manager.{str(cfg['system']).lower()}"
+        if cfg.get('schedule'):
+            result = set_schedule(system_id, cfg['schedule'])
+            if result.get('status') != 200:
+                print(f"[WARN] {system_id}: default schedule not set: {result.get('message')}")
+        if cfg.get('default_setpoints'):
+            result = set_temperature_setpoints(system_id, cfg['default_setpoints'])
+            if result.get('status') != 200:
+                print(f"[WARN] {system_id}: default setpoints not set: {result.get('message')}")
+        print(f"[INFO] {system_id}: defaults from the unit config: schedule={bool(cfg.get('schedule'))}, "
+              f"setpoints={sorted((cfg.get('default_setpoints') or {}).keys())}, time zone={timezone_of(building_of(system_id))}")
+
+
+seed_unit_defaults()
 
 # parser = argparse.ArgumentParser(description="Run UI server with SSL.")
 # parser.add_argument('--certfile', type=str, required=True, help='Path to SSL certificate file')
