@@ -16,7 +16,6 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
 
 import requests
 from influxdb import InfluxDBClient
@@ -25,7 +24,6 @@ BOPTEST_URL = os.environ.get("BOPTEST_URL", "http://host.docker.internal:8000").
 GATEWAY = os.environ.get("GATEWAY_URL", "http://ui:8443")
 WEB_APP = os.environ.get("WEB_APP_URL", "http://app:3000")
 WAIT_MINUTES = float(os.environ.get("WAIT_MINUTES", "15"))
-MAPPING = json.load(open("/repo/middleware/ui_config/data_mapping.json", encoding="utf-8"))["data_mapping"]
 CASES = {
     # case id: (unit config written by the converter, command used for the round trip)
     "bestest_air": ("/repo/web-app/configs/config_BOPTEST-BESTEST-Air-bestest_air.config", "SupplyAirSetpoint"),
@@ -40,9 +38,12 @@ def report(name, ok, detail):
     print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}", flush=True)
 
 
-def latest(case, since="15m"):
+# The readings carry the gateway's logical time (ui_gateway.py): the wall clock by default, but with
+# TIME_ACCELERATOR > 1 a stepped clock that can run ahead of, or (with TIME_START) behind, the wall clock.
+# So the check does not compare time stamps with the wall clock; it only looks at the order of the time stamps.
+def latest(case):
     """Latest value and time of every variable written for a case."""
-    q = f'SELECT last("value") FROM "{case}" WHERE time > now() - {since} GROUP BY "name"'
+    q = f'SELECT last("value") FROM "{case}" GROUP BY "name"'
     out = {}
     for (meas, tags), rows in influx.query(q, database=case).items():
         for row in rows:
@@ -50,8 +51,8 @@ def latest(case, since="15m"):
     return out
 
 
-def count(case, since="15m"):
-    q = f'SELECT count("value") FROM "{case}" WHERE time > now() - {since}'
+def count(case):
+    q = f'SELECT count("value") FROM "{case}"'
     pts = list(influx.query(q, database=case).get_points())
     return pts[0]["count"] if pts else 0
 
@@ -79,24 +80,23 @@ while time.time() < deadline:
 for case in CASES:
     snap = latest(case) if counts.get(case) else {}
     shown = ", ".join(f"{k}={v[0]:.2f}" if isinstance(v[0], (int, float)) else f"{k}={v[0]}" for k, v in sorted(snap.items()))
-    report(f"{case}: readings in InfluxDB", counts.get(case, 0) >= 20, f"{counts.get(case, 0)} values in the last 15 min; latest: {shown}")
+    report(f"{case}: readings in InfluxDB", counts.get(case, 0) >= 20, f"{counts.get(case, 0)} values stored; latest: {shown}")
 
 # 3. Command round trip through the UI gateway
 for case, (unit_file, command) in CASES.items():
     try:
         unit = json.load(open(unit_file, encoding="utf-8"))
         snap = latest(case)
-        controls = {v["name"] for v in MAPPING.values() if v["building"] == case and v["type"] == "control"}
-        data = {name: snap[name][0] for name in controls if name in snap}
-        defaults = unit.get("default_setpoints", {})
-        for name in ("UnoccupiedHeatingSetPoint", "UnoccupiedCoolingSetPoint"):
-            data[name] = defaults.get(name)
-        old = data[command]
+        # The unit's configured setpoints, with the command raised by 2 (or lowered, near the top of the range). The
+        # zone setpoints come from the configuration, not from the latest readings: a reading may be an unoccupied
+        # value, and the gateway would then keep it as the occupied setpoint.
+        data = dict(unit.get("default_setpoints", {}))
+        old = snap[command][0]
         new = round(old + 2.0 if old < 80 else old - 2.0, 1)
         data[command] = new
         body = {"jsonrpc": "2.0", "id": f"manager.{case}", "method": "set_temperature_setpoints",
                 "params": {"authentication": True, "data": data}}
-        sent_at = datetime.now(timezone.utc)
+        newest_before = snap[command][1]   # time stamp of the newest reading of the command before it is sent
         r = requests.post(f"{GATEWAY}/gs", json=body, timeout=15)
         if not (r.ok and r.json().get("status") == 200):
             report(f"{case}: command round trip", False, f"gateway answered {r.status_code} {r.text[:200]}")
@@ -105,7 +105,7 @@ for case, (unit_file, command) in CASES.items():
         for _ in range(16):   # up to 8 minutes; one BOPTEST step per heartbeat (30 s)
             time.sleep(30)
             q = (f'SELECT "value" FROM "{case}" WHERE "name"=\'{command}\' '
-                 f"AND time > '{sent_at.strftime('%Y-%m-%dT%H:%M:%SZ')}'")
+                 f"AND time > '{newest_before}'")
             values = [p["value"] for p in influx.query(q, database=case).get_points()]
             match = [v for v in values if abs(v - new) <= 0.2]
             if match:
