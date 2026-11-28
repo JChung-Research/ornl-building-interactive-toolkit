@@ -231,6 +231,11 @@ class InterfaceAgent(Agent):
                     temp1[key] = raw_data[key]
                     temp2[key] = self.points[key]
 
+                # BOPTEST's simulated time (seconds since Jan 1) travels with the readings, so that the gateway can stamp
+                # them with it. It is not a data point: it has no entry in temp2, and the gateway removes it again.
+                if 'time' in result.get('payload'):
+                    temp1['time'] = result['payload']['time']
+
             message = [temp1, temp2]
             try:
                 self.vip.pubsub.publish(peer='pubsub',
