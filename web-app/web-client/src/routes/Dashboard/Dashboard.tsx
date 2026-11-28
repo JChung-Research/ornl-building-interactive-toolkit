@@ -1706,10 +1706,8 @@ componentDidUpdate(prevProps: UnitsProps) {
 
                   if (end) {
                     const start = parseAbs(stored); // true instant
-                    const minStart = new Date(end);
-                    minStart.setMonth(minStart.getMonth() - 3);
 
-                    if (start >= end || start <= minStart) {
+                    if (start >= end) {
                       return null;
                     }
                   }
@@ -1753,10 +1751,8 @@ componentDidUpdate(prevProps: UnitsProps) {
 
                   if (start) {
                     const end = parseAbs(stored); // true instant
-                    const maxEnd = new Date(start);
-                    maxEnd.setMonth(maxEnd.getMonth() + 3);
 
-                    if (end <= start || end >= maxEnd) {
+                    if (end <= start) {
                       return null;
                     }
                   }
@@ -2089,9 +2085,7 @@ componentDidUpdate(prevProps: UnitsProps) {
 
                     if (end) {
                       const start = parseAbs(stored);
-                      const minStart = new Date(end);
-                      minStart.setMonth(minStart.getMonth() - 3);
-                      if (start >= end || start <= minStart) return null;
+                      if (start >= end) return null;
                     }
 
                     const updatedConfigs = prevState.bldgChartConfigs[bldgName].chartConfigs.map((config: any) =>
@@ -2128,9 +2122,7 @@ componentDidUpdate(prevProps: UnitsProps) {
 
                     if (start) {
                       const end = parseAbs(stored);
-                      const maxEnd = new Date(start);
-                      maxEnd.setMonth(maxEnd.getMonth() + 3);
-                      if (end <= start || end >= maxEnd) return null;
+                      if (end <= start) return null;
                     }
 
                     const updatedConfigs = prevState.bldgChartConfigs[bldgName].chartConfigs.map((config: any) =>
@@ -2474,9 +2466,7 @@ componentDidUpdate(prevProps: UnitsProps) {
 
                     if (end) {
                       const start = parseAbs(stored);
-                      const minStart = new Date(end);
-                      minStart.setMonth(minStart.getMonth() - 3);
-                      if (start >= end || start <= minStart) return null;
+                      if (start >= end) return null;
                     }
 
                     const updatedConfigs = prevState.cmprChartConfigs[bldgName].chartConfigs.map((config: any) =>
@@ -2517,9 +2507,7 @@ componentDidUpdate(prevProps: UnitsProps) {
 
                     if (start) {
                       const end = parseAbs(stored);
-                      const maxEnd = new Date(start);
-                      maxEnd.setMonth(maxEnd.getMonth() + 3);
-                      if (end <= start || end >= maxEnd) return null;
+                      if (end <= start) return null;
                     }
 
                     const updatedConfigs = prevState.cmprChartConfigs[bldgName].chartConfigs.map((config: any) =>
