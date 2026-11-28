@@ -62,13 +62,19 @@ u_frontend_updated: set = set()  # system_ids with frontend-set values, not yet 
 u_frontend_configured: set = set()  # system_ids that have been configured by frontend at least once
 t_bldg: Dict[str, Dict[str, Any]] = {}
 
-# logical clock used for schedule/holiday checks
-timestamp = datetime.now(timezone.utc)
-_time_accelerator_val = int(os.environ.get('TIME_ACCELERATOR', '1'))
+# Logical clock: the time stamp of the readings, also used for the schedule and holiday checks.
+#   TIME_ACCELERATOR unset or 1: the wall clock.
+#   TIME_ACCELERATOR > 1: a stepped clock with one clock per system. Each reading of a system moves that system's
+#   clock forward by TIME_STEP seconds. Set TIME_STEP to BOPTEST's step (300 s) to follow BOPTEST's simulated time.
+# middleware/docker-compose.yml passes the variables in; an empty value means "not set".
+timestamp = datetime.now(timezone.utc)  # last time stamp given to a reading (also reported to the web server)
+_time_accelerator_val = int(os.environ.get('TIME_ACCELERATOR') or '1')
 print("_time_accelerator_val: ", _time_accelerator_val)
 time_accelerator = _time_accelerator_val > 1
-_time_step_seconds = int(os.environ.get('TIME_STEP', '60'))  # simulation time step
-_boptest_sim_year = int(os.environ.get('BOPTEST_SIM_YEAR', str(datetime.now().year)))
+_time_step_seconds = int(os.environ.get('TIME_STEP') or '60')  # simulation time step
+_boptest_sim_year = int(os.environ.get('BOPTEST_SIM_YEAR') or datetime.now().year)
+_clock_start = timestamp                # first time stamp of every system's stepped clock
+_sim_clock: Dict[str, datetime] = {}    # next time stamp of each system while TIME_ACCELERATOR > 1
 
 _CREATED_DBS: set[str] = set()
 
@@ -95,10 +101,11 @@ def _load_data_mapping() -> Dict[str, Dict[str, Any]]:
 
 data_mapping: Dict[str, Dict[str, Any]] = _load_data_mapping()
 
-def _write_influx_for_systems(sys_keys: list[str]):
-    """Write the current y[] snapshot (plus Occupancy) to the right DB per system."""
+def _write_influx_for_systems(sys_keys: list[str], ts: Optional[datetime] = None):
+    """Write the current y[] snapshot (plus Occupancy) to the right DB per system, stamped with `ts`."""
     if not HISTORIAN_ENABLE:
         return
+    ts = ts or timestamp
 
     for key in sys_keys:
         system_id = f"manager.{key}"
@@ -134,9 +141,9 @@ def _write_influx_for_systems(sys_keys: list[str]):
             ee["building"] = measurement
             entries_with_occ.append(ee)
 
-        print("\ntimestamp: ", timestamp)
+        print("\ntimestamp: ", ts)
 
-        points = points_from_entries(measurement, system_id, entries_with_occ, timestamp)
+        points = points_from_entries(measurement, system_id, entries_with_occ, ts)
 
         if not points:
             continue
@@ -654,18 +661,20 @@ def _time_in_range(start: time, end: time, current: time) -> bool:
     return start <= current <= end
 
 
-def get_current_occupancy_state(system_id: str, t_state: Dict[str, Any]) -> str:
+def get_current_occupancy_state(system_id: str, t_state: Dict[str, Any], at: Optional[datetime] = None) -> str:
     """
     Check current occupancy state based on occupancy overrides, holidays, and schedules.
 
     Args:
         system_id (str): System ID like "manager.bestest_air".
+        at (datetime | None): Time to check; the logical clock `timestamp` when omitted.
 
     Returns:
         str: "occupied" or "unoccupied"
     """
 
-    ts = timestamp if getattr(timestamp, "tzinfo", None) else timestamp.replace(tzinfo=timezone.utc)
+    at = at or timestamp
+    ts = at if getattr(at, "tzinfo", None) else at.replace(tzinfo=timezone.utc)
     local_ts = ts.astimezone(ZoneInfo(timezone_of(building_of(system_id))))
 
     today_str = local_ts.strftime("%Y-%m-%d")
@@ -855,8 +864,18 @@ class building_control(Resource):
             _sd_vals = next(iter(system_data.values()), {})
             if isinstance(_sd_vals, dict) and 'time' in _sd_vals:
                 _sim_seconds = _sd_vals.pop('time')
-                timestamp = datetime(_boptest_sim_year, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=_sim_seconds)
+                ts = datetime(_boptest_sim_year, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=_sim_seconds)
                 _boptest_time_synced = True
+
+            # Time stamp of this reading. In the stepped mode every system has its own clock, so that the readings
+            # of one system move forward by exactly TIME_STEP, however many systems report to the gateway.
+            if not _boptest_time_synced:
+                if time_accelerator:
+                    ts = _sim_clock.get(first_key, _clock_start)
+                    _sim_clock[first_key] = ts + timedelta(seconds=_time_step_seconds)
+                else:
+                    ts = datetime.now(timezone.utc)
+            timestamp = ts
 
             print("system_meta: ", system_meta)
             print("system_data: ", system_data)
@@ -930,7 +949,7 @@ class building_control(Resource):
 
                 else:
                     # Check an occupancy state at the current time
-                    current_state = get_current_occupancy_state(system_id, t_sys)
+                    current_state = get_current_occupancy_state(system_id, t_sys, ts)
                     occ_state[system_id] = current_state
                     print(f"[INFO] System '{system_id}' is currently: {current_state}")
                     
@@ -971,17 +990,11 @@ class building_control(Resource):
             else:
                 updated_u = next((v for k, v in u.items() if k in [f"manager.{key}" for key in system_data.keys()]), None)
 
-            if not _boptest_time_synced:
-                if time_accelerator:
-                    timestamp += timedelta(seconds=_time_step_seconds)
-                else:
-                    timestamp = datetime.now(timezone.utc)
-
             # Persist to InfluxDB (same version & pattern as Alfalfa)
             try:
                 # print("body: ", body)
                 # print("system_data: ", system_data)
-                if system_data != {} : _write_influx_for_systems(list(system_data.keys())) 
+                if system_data != {} : _write_influx_for_systems(list(system_data.keys()), ts)
             except Exception as e:
                 print(f"[WARN] Influx logging skipped due to error: {e}")
 

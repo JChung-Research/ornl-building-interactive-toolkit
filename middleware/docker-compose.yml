@@ -36,6 +36,11 @@ services:
       # INFLUXDB_ADMIN_USER_2: admin
       # INFLUXDB_ADMIN_PASSWORD_2: admin
       DATA_MAPPING_FILE: /app/ui_config/data_mapping.json   # point name -> application variable
+      # Time stamps of the readings (see ui_gateway.py). BOPTEST sends its own simulated time, which is used as it is. The two
+      # settings below are for sources that send no time: the wall clock by default, with TIME_ACCELERATOR above 1 a stepped clock.
+      TIME_ACCELERATOR: ${TIME_ACCELERATOR:-1}   # above 1: stepped clock, one per system
+      TIME_STEP: ${TIME_STEP:-60}                # seconds per reading of the stepped clock
+      BOPTEST_SIM_YEAR: ${BOPTEST_SIM_YEAR:-2019}  # year of the readings' time stamps: BOPTEST's `time` is seconds since Jan 1 of this year (2019 is the calendar of BOPTEST's own models)
     volumes:
       - ./certs:/certs           # mount real certs if you have them
     expose:
