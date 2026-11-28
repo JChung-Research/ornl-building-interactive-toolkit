@@ -38,9 +38,9 @@ def report(name, ok, detail):
     print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}", flush=True)
 
 
-# The readings carry the gateway's logical time (ui_gateway.py): the wall clock by default, but with
-# TIME_ACCELERATOR > 1 a stepped clock that can run ahead of, or (with TIME_START) behind, the wall clock.
-# So the check does not compare time stamps with the wall clock; it only looks at the order of the time stamps.
+# The readings carry BOPTEST's simulated time (ui_gateway.py): Jan 1 of BOPTEST_SIM_YEAR (2019 by default) plus the
+# `time` that BOPTEST returns, so the stamps lie in the past. The gateway's stepped clock or wall clock applies only to
+# data without `time`. So the check does not compare time stamps with the wall clock; it only looks at their order.
 def latest(case):
     """Latest value and time of every variable written for a case."""
     q = f'SELECT last("value") FROM "{case}" GROUP BY "name"'
