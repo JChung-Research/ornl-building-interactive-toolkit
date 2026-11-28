@@ -48,7 +48,7 @@ For each device or data source, an **Interface/Recv agent pair** does the work:
 `start.sh` is the `middleware` container's command. It:
 
 1. starts the VOLTTRON platform and waits 30 s;
-2. runs every `scripts/upgrade_interface*` and `scripts/upgrade_rec*` script **whose `--config` file exists** in `agent_config/`. The tracked default scripts `upgrade_interface` and `upgrade_rec` have no config and are skipped;
+2. runs every `scripts/upgrade_rec*` script and then every `scripts/upgrade_interface*` script **whose `--config` file exists** in `agent_config/`. The receivers come first, so that they are subscribed before the Interface agents publish their first readings. The tracked default scripts `upgrade_interface` and `upgrade_rec` have no config and are skipped;
 3. prints `installed N agent(s)`. For the BOPTEST example, N is 4: one Interface/Recv pair each for `bestest_air` and `bestest_hydronic`;
 4. starts the `/ping` server used by the health check, then follows the VOLTTRON log.
 

@@ -14,7 +14,9 @@ disown
 sleep 30   # let the platform finish starting
 
 installed=0
-for script in upgrade_scripts/upgrade_interface* upgrade_scripts/upgrade_rec*; do
+# Receivers first: an Interface agent starts reading at once, and VOLTTRON's pubsub does not
+# queue, so its readings must find their Recv agent already subscribed.
+for script in upgrade_scripts/upgrade_rec* upgrade_scripts/upgrade_interface*; do
   [ -f "$script" ] || continue
   cfg=$(grep -o -- '--config [^ ]*' "$script" | awk '{print $2}')
   if [ -n "$cfg" ] && [ ! -f "$cfg" ]; then
