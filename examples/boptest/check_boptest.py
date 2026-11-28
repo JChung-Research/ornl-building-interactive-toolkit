@@ -102,7 +102,7 @@ for case, (unit_file, command) in CASES.items():
             report(f"{case}: command round trip", False, f"gateway answered {r.status_code} {r.text[:200]}")
             continue
         seen = None
-        for _ in range(16):   # up to 8 minutes; one BOPTEST step per heartbeat (30 s)
+        for _ in range(16):   # up to 8 minutes, polled every 30 s; one BOPTEST step per heartbeat (5 s in boptest_YAML-config.yml)
             time.sleep(30)
             q = (f'SELECT "value" FROM "{case}" WHERE "name"=\'{command}\' '
                  f"AND time > '{newest_before}'")

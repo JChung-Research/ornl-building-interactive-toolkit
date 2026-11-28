@@ -239,7 +239,7 @@ volttron:
       id: bestest_air
       class: control_init
       url: http://host.docker.internal:8000   # BOPTEST on this computer; override with BOPTEST_URL
-      heartbeat period: 30
+      heartbeat period: 5
       data point:
         fcu_oveTSup_u:
           type: float
@@ -286,7 +286,7 @@ volttron:
       id: bestest_hydronic 
       class: control_init
       url: http://host.docker.internal:8000   # BOPTEST on this computer; override with BOPTEST_URL
-      heartbeat period: 30
+      heartbeat period: 5
       data point:
         oveTSetSup_u:
           type: float
