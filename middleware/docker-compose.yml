@@ -43,6 +43,8 @@ services:
       BOPTEST_SIM_YEAR: ${BOPTEST_SIM_YEAR:-2019}  # year of the readings' time stamps: BOPTEST's `time` is seconds since Jan 1 of this year (2019 is the calendar of BOPTEST's own models)
     volumes:
       - ./certs:/certs           # mount real certs if you have them
+      # Unit configs written by the configuration converter: time zone, schedule and default setpoints of each unit
+      - ../web-app/configs:/app/unit_configs:ro
     expose:
       - "5100"                   # agents -> gateway (internal)
       - "8443"                   # web server -> gateway (internal: http://ui:8443); not published on the host,

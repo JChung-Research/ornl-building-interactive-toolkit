@@ -76,6 +76,7 @@ _boptest_sim_year = int(os.environ.get('BOPTEST_SIM_YEAR') or datetime.now().yea
 _clock_start = timestamp                # first time stamp of every system's stepped clock
 _sim_clock: Dict[str, datetime] = {}    # next time stamp of each system while TIME_ACCELERATOR > 1
 
+
 _CREATED_DBS: set[str] = set()
 
 # ----------------- DATA CONVERSION TOOL -----------------
@@ -174,14 +175,45 @@ def building_of(system_id: str) -> str:
     return os.environ.get("DEFAULT_BUILDING", "default")
 
 
-BUILDING_TIMEZONE = {
-    "bestest_air": "America/New_York",
-    "bestest_hydronic": "America/New_York",
-}
+DEFAULT_TIMEZONE = "America/New_York"   # used for a building whose unit config names no (valid) local_tz
+BUILDING_TIMEZONE: Dict[str, str] = {}  # building -> IANA time zone, from the `local_tz` of the unit configs
 
 def timezone_of(building_id: str) -> str:
     """Return IANA timezone for the given building."""
-    return BUILDING_TIMEZONE.get(building_id, "America/New_York")
+    return BUILDING_TIMEZONE.get(building_id, DEFAULT_TIMEZONE)
+
+
+def _load_unit_configs() -> List[Dict[str, Any]]:
+    """Unit configs written by the configuration converter (web-app/configs/*.config).
+
+    The directory is mounted at UNIT_CONFIG_DIR (default /app/unit_configs). Each file holds the unit's
+    `system`, `local_tz`, `schedule` and `default_setpoints`.
+    """
+    import glob, json
+    folder = os.environ.get('UNIT_CONFIG_DIR', '/app/unit_configs')
+    configs: List[Dict[str, Any]] = []
+    for path in sorted(glob.glob(os.path.join(folder, '*.config'))):
+        try:
+            with open(path, encoding='utf-8') as fh:
+                cfg = json.load(fh)
+            if cfg.get('system'):
+                configs.append(cfg)
+        except Exception as ex:
+            print(f"[WARN] Cannot read the unit config {path}: {ex}")
+    print(f"[INFO] Loaded {len(configs)} unit configs from {folder}")
+    return configs
+
+
+_UNIT_CONFIGS = _load_unit_configs()
+for _cfg in _UNIT_CONFIGS:
+    _tz = _cfg.get('local_tz')
+    if not _tz:
+        continue
+    try:
+        ZoneInfo(_tz)
+        BUILDING_TIMEZONE[building_of(f"manager.{str(_cfg['system']).lower()}")] = _tz
+    except Exception:
+        print(f"[WARN] Unit '{_cfg['system']}': unknown time zone '{_tz}'; using {DEFAULT_TIMEZONE}.")
 
 
 # ----------------- WEB STRUCTURERS -----------------
