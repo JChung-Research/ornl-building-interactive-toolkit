@@ -385,6 +385,15 @@ class JSONRPCRequest:
         self.params = params         # Authentication flag and data payload (e.g., {authentication: token, data: data})
 
 # ------------- READ SENSOR DATA FROM VOLTTRON -------------
+def _newest_reading_time(client, dbname: str, measurement: str, system_id: str) -> Optional[datetime]:
+    """Time (UTC) of the newest stored reading of a system, or None when it has none."""
+    q = f'SELECT LAST("value") FROM "{measurement}" WHERE "system_id"=\'{system_id}\''
+    points = list(client.query(q, database=dbname).get_points())
+    if not points or not points[0].get("time"):
+        return None
+    return datetime.strptime(to_datetime_str(points[0]["time"]), '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+
+
 def get_temperature_setpoints(system_id: str, time_range: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
 
     """
@@ -400,6 +409,7 @@ def get_temperature_setpoints(system_id: str, time_range: Optional[Dict[str, Any
         list[dict]: Emulated or actual sensor readings / control signals for that system
     """
     try:
+        start_time = end_time = None
         if isinstance(time_range, dict):
             if time_range.get("start_time"):
                 start_time = time_range["start_time"]
@@ -410,6 +420,12 @@ def get_temperature_setpoints(system_id: str, time_range: Optional[Dict[str, Any
         dbname = _influx_db_for_measurement(measurement)
         client = get_influx_client(dbname)
         _ensure_influx_database(client, dbname, _CREATED_DBS)
+        if not (start_time and end_time):
+            # A request without a window (v0.1.0 left the bounds unset here, so the query failed): the 6 hours up to
+            # this system's newest stored reading, which is BOPTEST's simulated time, or up to now when none is stored.
+            end_dt = _newest_reading_time(client, dbname, measurement, system_id) or datetime.now(timezone.utc)
+            start_time = (end_dt - timedelta(hours=6)).strftime('%Y-%m-%d %H:%M:%S')
+            end_time = end_dt.strftime('%Y-%m-%d %H:%M:%S')
         # start_time = start_time or (timestamp - timedelta(hours=6)).strftime('%Y-%m-%d %H:%M:%S')
         # end_time = end_time or timestamp.strftime('%Y-%m-%d %H:%M:%S')
         # start_time = datetime(2025, 9, 21, 19, 00, 0, tzinfo=timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
