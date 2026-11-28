@@ -67,12 +67,22 @@ On every heartbeat (30 s in the BOPTEST example), the agent calls `POST /advance
 - **`BOPTEST_URL`** (environment variable of the `middleware` service) overrides the `url` in the agent configs. For example, `BOPTEST_URL=http://host.docker.internal:8040` reaches a BOPTEST on another port.
 - **`host.docker.internal`** reaches the host on Docker Desktop and, through `extra_hosts: host-gateway`, on Linux too.
 - **Public service.** `BOPTEST_URL=http://api.boptest.net` uses the public BOPTEST service instead of a local one; see `../BOPTEST_EXAMPLE.md`, step 2.
-- **Timestamps.** The UI gateway stamps every reading in UTC and evaluates the occupancy schedules at that time. It chooses the clock as follows:
-  - **BOPTEST time.** If the posted data carry BOPTEST's `time` (seconds since 1 January of `BOPTEST_SIM_YEAR`, default the current year), the reading gets that simulated time. The `control_init` path does not send it: the Interface agent forwards only the configured data points, and `time` is not one of them.
-  - **Stepped clock.** Otherwise, with `TIME_ACCELERATOR` above 1, the clock advances by `TIME_STEP` seconds (default 60) for every reading received. The clock is shared by all cases.
-  - **Wall clock.** Otherwise, the default, the reading gets the wall-clock time.
+- **Timestamps.** The UI gateway stamps every reading in UTC and evaluates that reading's occupancy at the same time. It chooses the time in this order:
+  - **BOPTEST time**, when the data carry BOPTEST's `time`. On the BOPTEST path they always do: the Interface agent passes on the `time` of every `/advance` answer. The stamp is 1 January of `BOPTEST_SIM_YEAR` (UTC) plus `time`. The gateway takes `time` out of the data, so it is not stored as a point. Each case has its own simulated dates; see `../BOPTEST_EXAMPLE.md`, *Time stamps and dates*.
+  - **Stepped clock**, otherwise, with `TIME_ACCELERATOR` above 1. Each system has its own clock, which starts at the gateway's start time and advances by `TIME_STEP` seconds (default 60) per reading of that system.
+  - **Wall clock**, otherwise. This is the default for readings without `time`.
 
-  These are environment variables of the `ui` service; see `../BOPTEST_EXAMPLE.md`, *Accelerated time*.
+  `middleware/docker-compose.yml` passes the three variables to the `ui` service, with the defaults `TIME_ACCELERATOR=1`, `TIME_STEP=60` and `BOPTEST_SIM_YEAR=2019`. Set them in `web-app/.env`, read with `--env-file`, or in the shell.
+
+### Unit configs and startup defaults
+
+The `ui` service mounts `../web-app/configs`, the unit configs that the configuration converter writes, read-only at `/app/unit_configs`. `UNIT_CONFIG_DIR` changes the folder. At startup the gateway reads every `*.config` file there and logs `Loaded <n> unit configs from /app/unit_configs`. It takes two things from each unit:
+- **Time zone.** The occupancy schedule is evaluated in the unit's `local_tz`. A unit without a valid time zone falls back to America/New_York, and the gateway logs a warning.
+- **Defaults.** The unit's `schedule` and `default_setpoints` are applied as if the room had been saved in the UI.
+  - A later Save in the UI replaces them. A restart of `ui` returns to the configured values.
+  - For each system, the gateway sends no control values until that system's first reading, because occupancy is evaluated at the time of the readings.
+
+The gateway reads the folder only at startup. After running `configure` again, restart it with `docker compose --env-file web-app/.env restart ui`, run from the repository root.
 
 ### Point mapping (`ui_config/data_mapping.json`)
 

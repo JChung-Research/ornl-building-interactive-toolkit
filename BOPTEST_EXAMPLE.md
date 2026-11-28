@@ -24,7 +24,7 @@ You only need **Docker**: Python, Node.js and the build tools all run inside con
 | First data from BOPTEST | about 70 s after `up` (69 s) when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
 | Step 7, the check | about 4 min right after a first start (248 s: about 2 min waiting for data, then the checks); about 2 min once data flow (129 s) |
 | **Steps 3–7 in total** | **about 11–12 min** (681 s = 4 + 142 + 273 + 14 + 248 s) |
-| Charts with a useful history | after 30–60 min of running, and after each room's settings have been saved once (see [step 6](#6-log-in-and-look-at-the-dashboards)) |
+| Charts with a whole occupied period | Hydronic after about 102 min of running, Air after about 246 min (see [Time stamps and dates](#time-stamps-and-dates)) |
 
 The first download of the base images, and of BOPTEST with option A, adds to this, depending on your network. The times were measured with option A (a local BOPTEST).
 
@@ -164,7 +164,11 @@ It prints the 14 files it generated, then the 13 copies, and ends with:
 - **Topics.** The generated agent configurations use `devices/BOPTEST/bestest_air/...` and `devices/BOPTEST/bestest_hydronic/...`.
 - **`git status` stays clean.** The two tracked files in the list hold exactly what `configure` generates, also on Windows.
 
-> Run `configure` **before** step 5. The agent configurations and the UI settings are built into the images. If you change the YAML later, run `configure` again, then repeat steps 4 and 5.
+> Run `configure` **before** step 5. The agent configurations and the UI settings are built into the images. If you change the YAML later:
+> 1. Run `configure` again.
+> 2. Stop ORBIT and delete `middleware/influxdb-data/` (step 9).
+> 3. Repeat steps 4 and 5.
+> 4. Restart the UI gateway with `docker compose --env-file web-app/.env restart ui`. The gateway reads the unit configs (time zone, schedule, default setpoints) only when it starts, and `up -d` does not recreate it for a changed config.
 
 ## 4. Build the operator UI
 
@@ -217,35 +221,53 @@ docker compose --env-file web-app/.env logs --tail 20 ui
 
 - **Middleware log.** Within about 1.5 min after `up`, it shows `installed 4 agent(s)`. `start.sh` waits 30 s for VOLTTRON, then installs the Interface/Recv agent pair for each test case.
 - **UI gateway log.** Once BOPTEST answers, it prints lines starting with `Writing.. bestest_air` and `Writing.. bestest_hydronic` every 30 s. This is usually within about 2 min.
-  - Right after `up` the log shows only the gateway's start-up lines, which is normal.
+  - Right after `up` the log shows only the gateway's start-up lines, which is normal. Among them are `Loaded 2 unit configs from /app/unit_configs` and, for each room, a line `defaults from the unit config` that ends with `time zone=UTC`.
+  - With each reading it also prints the simulated time, for example `BOPTEST time of 'bestest_air': 28858200 s -> 2019-12-01 00:10:00+00:00`.
   - The data can start **up to 15 min late** if an earlier ORBIT run used BOPTEST in the last 15 min (see [BOPTEST workers stay busy](#boptest-workers-stay-busy)).
 
 **How the cases run.** Each Interface agent selects its BOPTEST test case, starts the scenario `peak_heat_day` with the `highly_dynamic` price profile, and then advances the simulation by 300 s every 30 s. Simulated time therefore runs 10 times faster than wall-clock time.
 
-### Accelerated time (optional)
+**Every start begins the scenario again.** Each start of the `middleware` container starts new BOPTEST tests, and their simulated time begins again on the scenario's first day. So delete `middleware/influxdb-data/` before every new start ([step 9](#9-stop-and-clean-up)).
 
-BOPTEST already runs 10 times faster than wall-clock time (see *How the cases run*). The UI gateway, however, stamps the readings with the wall-clock time by default, and it evaluates the occupancy schedule at that time. To let ORBIT's clock run fast as well, switch on the gateway's stepped clock. That clock advances by a fixed step for every reading the gateway receives.
+### Time stamps and dates
 
-| Variable (service `ui`) | Effect | Default |
+**The readings carry BOPTEST's simulated time.** Nothing has to be switched on.
+- Every reading of the two cases is stamped with 1 January of `BOPTEST_SIM_YEAR` (UTC), plus the `time` that BOPTEST returns with each step.
+- The stamps therefore run 10 times faster than the wall clock, as BOPTEST does.
+- The middleware evaluates the occupancy schedule on that time, in the room's `local timezone`: Monday to Friday 08:00–17:00 UTC in this example. The schedule therefore lines up with BOPTEST's weather and internal gains.
+
+| Variable | Default | Meaning |
 |---|---|---|
-| `TIME_ACCELERATOR` | Any value above 1 switches the stepped clock on. | `1` (wall clock) |
-| `TIME_STEP` | Seconds the clock advances for each reading received | `60` |
+| `BOPTEST_SIM_YEAR` | `2019`, set in `middleware/docker-compose.yml` | The year of the time stamps. To use another year, add `BOPTEST_SIM_YEAR=<year>` to `web-app/.env`, or export it in the shell, before `up -d`. |
+| `TIME_ACCELERATOR`, `TIME_STEP` | `1`, `60` | No effect on the BOPTEST cases. They apply only to readings that carry no `time`; see `middleware/README.md`. |
 
-- **Choosing the step.**
-  - The two cases share the clock, and each posts a reading every 30 s, so the clock should advance by 2 × `TIME_STEP` every 30 s.
-  - `TIME_STEP=150` should then keep pace with BOPTEST's 300 s of simulated time per 30 s.
-- **How to set them.** The `ui` service does not take these variables from your shell or from `web-app/.env`. Create a local file `docker-compose.override.yml` next to `docker-compose.yml`. Compose reads it automatically, and git lists it as untracked:
+**Why 2019.**
+- BOPTEST's BESTEST Hydronic model counts the weekdays of its occupants from 1 January 2019, a Tuesday, so its day 0 is a Tuesday. BESTEST Air has the same schedule every day.
+- 2019 is the most recent year that starts on a Tuesday and has no 29 February. With it, the weekdays of the stamps are BOPTEST's own.
+- With another year, the configured schedule and BOPTEST's Hydronic occupants fall on different days.
 
-  ```yaml
-  services:
-    ui:
-      environment:
-        TIME_ACCELERATOR: "10"
-        TIME_STEP: "150"
-  ```
+**Dates.** BOPTEST starts each test case of the scenario `peak_heat_day` on its own day of the year, at midnight, and ends it after 14 days. The two rooms are therefore 23 days apart:
 
-  Then recreate the gateway with `docker compose --env-file web-app/.env up -d ui`.
-- **Start.** The clock starts at the gateway's start time and then runs ahead of the wall clock.
+| Room | Starts (UTC) | Ends (UTC) | First weekday |
+|---|---|---|---|
+| BESTEST Air | Sun 2019-12-01 00:00 (day 334) | 2019-12-15 00:00 | Mon 2019-12-02 |
+| BESTEST Hydronic | Fri 2019-11-08 00:00 (day 311) | 2019-11-22 00:00 | Fri 2019-11-08, the first day |
+
+Air's first day is a Sunday, so its zone setpoints stay at the unoccupied 62/84 °F for the first 24 simulated hours.
+
+**Timings.** At 300 s of simulated time per 30 s:
+
+| Event | Simulated time | Wall clock after the data start |
+|---|---|---|
+| One step | 300 s | 30 s |
+| Hydronic, first day, 08:00 and 17:00 | 8 h and 17 h | 48 min and 102 min |
+| Air, Monday 2019-12-02, 08:00 and 17:00 | 32 h and 41 h | 192 min and 246 min |
+| The whole scenario | 14 days | 33.6 h |
+
+- **The setpoints change one step after the occupancy.** The middleware computes the new setpoints from the reading that crosses 08:00 or 17:00, and BOPTEST reports them with the next one, 5 simulated minutes later.
+- **The first reading can be missing.** The agent that receives the readings starts after the one that sends them, so a room's first reading can be lost. The stored stamps then start at 00:10 instead of 00:05.
+- **The scenario ends after 14 simulated days.** That is about 33.6 h of running. No run of ours went that long. For a new run, stop ORBIT, delete `middleware/influxdb-data/`, and start again.
+- **The charts must be set to these dates.** The charts' default window and the *Past …* buttons count back from now, so they show none of these readings. Set each chart's *Start Time* and *End Time* to the room's dates (step 6).
 
 ## 6. Log in and look at the dashboards
 
@@ -269,6 +291,8 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
     |---|---|---|
     | Air | heating and cooling setpoints and zone air temperature (°F), with cooling power (W) on a second axis | box plot: zone air temperature by hour of day, occupied and unoccupied |
     | Hydronic | operative heating and cooling setpoints and operative temperature (°F), with CO₂ (ppm) on a second axis | scatter plot: CO₂ against heating power, occupied and unoccupied |
+
+    The charts show the readings only once their *Start Time* and *End Time* are set to the room's dates; see *Things to expect* below.
   - **Room Control** holds four parts:
     - *Setpoints* opens when you click it. It has these sliders:
 
@@ -278,32 +302,34 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
       | Hydronic | Supply Temperature Setpoint of the Heater; Zone Operative Temperature Setpoint; Unoccupied Zone Temperature; Control Signal for the Stage of the Pump |
 
       - The sliders show the values stored in the web application, not the live BOPTEST values.
-      - **Save writes the room's whole stored set,** not only the slider you moved. In our test, the first Save in the Air room changed the fan, which nobody had touched, from 0 to the stored *Fan Control Signal*.
+      - **Save writes the room's whole stored set,** not only the slider you moved: every stored setpoint is sent again.
       - The new values reach BOPTEST within about a minute (51–55 s in our tests).
       - BOPTEST accepts a Hydronic *Supply Temperature Setpoint of the Heater* of 68 °F or more (its input `oveTSetSup_u` has a minimum of 293.15 K). The slider goes down to 60 °F. For a lower value BOPTEST uses, and reports, 68 °F.
-    - *Occupancy Schedules*, with the configured weekly schedule: 08:00–17:00 Monday to Friday, unoccupied at weekends. Its label shows the current status.
+    - *Occupancy Schedules*, with the configured weekly schedule: 08:00–17:00 Monday to Friday, unoccupied at weekends. Its label shows the status at your computer's current time, not at the simulated time of the data.
     - *Holidays*.
     - *Temporary Occupancy*.
   - **Building-level panels.** Above the room, an administrator such as `test-admin@example.com` also sees *Building Info*, *Building Monitoring* (an aggregated chart and a room comparison) and *Building Control*. They start collapsed, and their charts stay empty ("Select one or more variable above to display a chart.") until you choose variables. Plain users such as `test-user@example.com` see only the room.
 
 **Things to expect:**
-- **Charts fill within about 60 s.** A timer reads the data once a minute, so the room charts are empty for up to 60 s after you open the page.
-- **Occupancy depends on the clock.** The configuration sets `local timezone: UTC` and occupied hours 08:00–17:00 Monday to Friday. Two parts of ORBIT apply a schedule, each on its own clock:
-  - The **status label** next to *Occupancy Schedules* applies the schedule in your browser's time zone.
-  - The **middleware** decides occupancy for the data: which setpoints go to BOPTEST, and the `Occupancy` values that group the box and scatter plots. It uses the time zone America/New_York for both cases and does not read `local timezone`.
-  - **Until a room's settings have been saved once,** the middleware also uses its own defaults instead of the configured ones: occupied 06:30–18:00 Monday to Friday, with setpoints of 60 °F (heating) and 80 °F (cooling) at all times. To apply the configured setpoints and schedule, change a value in the room's Room Control and press Save. You can then set the value back and save again.
-
-  So at night or at the weekend the data are unoccupied throughout, and the label can differ from the data by a few hours. The box plot shows hours 6 to 20 of your browser's clock only, so at night it can be empty. All of this is expected, not a fault of your setup.
-- **Box plots** group the values by hour of day and by occupancy. Separate occupied and unoccupied boxes appear only once the data cover both.
-- **History.** The charts show a useful history after 30–60 minutes of running, once each room's settings have been saved (see above).
+- **Set the charts' time window first.** The readings carry BOPTEST's dates in 2019 ([Time stamps and dates](#time-stamps-and-dates)). The charts' default window, the last 6 hours, and the *Past …* buttons count back from now, so they show nothing. Set *Start Time* and *End Time* to the room's dates. For example, set the Hydronic charts to 2019-11-08 00:00 to 2019-11-09 00:00.
+- **Charts fill within about 60 s.** A timer reads the data once a minute, so the room charts can stay empty for up to 60 s after you open the page.
+- **Occupancy follows the simulated time.**
+  - The **middleware** decides occupancy for the data: which setpoints go to BOPTEST, and the `Occupancy` values that group the box and scatter plots. It applies the configured schedule to BOPTEST's simulated time, in the room's `local timezone` (UTC).
+  - It starts with the configured schedule and setpoints, taken from the unit configs that `configure` wrote. No Save is needed.
+  - A Save in Room Control replaces them until the `ui` container restarts.
+  - The **status label** next to *Occupancy Schedules* applies the schedule to your computer's current time instead. It therefore says nothing about the data.
+- **Box plots** group the values by hour of day of the readings, in the chart's time zone, and by occupancy. They show the hours 6 to 20 only. Separate occupied and unoccupied boxes appear only once the data cover both: for Hydronic after about 48 min of running, for Air after about 192 min (Air's first day is a Sunday).
+- **Chart dates.**
+  - Your charts show BOPTEST's scenario dates in 2019, and the two rooms are on different dates.
+  - A whole occupied period is in the data after about 102 min of running for Hydronic, and after about 246 min for Air.
 
 ## 7. Run the automatic check
 
 The script `examples/boptest/check_boptest.py` checks the deployment end to end:
 
 1. BOPTEST answers at `BOPTEST_URL`.
-2. Readings from both test cases arrive in InfluxDB, the dashboards' data source (at least 20 values in 15 minutes).
-3. For each case, a command is written through the UI gateway the way the dashboard writes it (`SupplyAirSetpoint` for Air, `SupplyHeaterSetpoint` for Hydronic, ±2 °F). The check then waits until BOPTEST reports the new value back.
+2. Readings from both test cases arrive in InfluxDB, the dashboards' data source: at least 20 stored values per case. The check counts all stored values and does not compare their time stamps with the wall clock, because the stamps are BOPTEST's simulated time.
+3. For each case, a command is written through the UI gateway the way the dashboard writes it (`SupplyAirSetpoint` for Air, `SupplyHeaterSetpoint` for Hydronic, ±2 °F). The other setpoints are sent with the values of the unit config. The check then waits until a reading newer than the command's last one shows the new value.
 4. The web application serves the UI bundle.
 
 It runs in a helper container on the ORBIT network:
@@ -317,23 +343,23 @@ docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run -
 - **Runtime.** About 4 min right after a first start, half of it waiting for the first data; about 2 min once data are flowing.
 - **Waiting limit.** The check waits up to 15 min for data. If BOPTEST's workers are still busy (step 5), wait until the gateway log shows `Writing..` lines before you start it, or set `WAIT_MINUTES=30`.
 
-**Output of a test run.** This is from a Windows test run (fresh clone, first start); there BOPTEST was on port 8040. The latest values depend on when the check runs. For example, `Occupancy` and the zone setpoints follow the middleware's schedule (step 6), so your values will differ:
+**Output of a test run.** This is from a short Windows test run on a first start, where BOPTEST was on port 8040. It is abridged, and `…` marks values that were not recorded.
+- The first start shows the configured values: Air `SupplyAirSetpoint=74.00` and `SupplyFanSpeed=0.90`, Hydronic `SupplyHeaterSetpoint=74.00` and `ControlStagePump=1.00`.
+- The zone setpoints are the unoccupied 62/84 °F, because both rooms start at midnight.
 
 ```
 [PASS] BOPTEST reachable: http://host.docker.internal:8040/version -> 200 {"status":200,"message":"Queried the version number successfully.","payload":{"v
   waiting for InfluxDB data (InfluxDBClientError)
-  waiting for data: {'bestest_air': 0, 'bestest_hydronic': 0}
-  waiting for InfluxDB data (InfluxDBClientError)
-  waiting for data: {'bestest_air': 0, 'bestest_hydronic': 0}
-  waiting for data: {'bestest_air': 11, 'bestest_hydronic': 9}
-  waiting for data: {'bestest_air': 22, 'bestest_hydronic': 18}
-[PASS] bestest_air: readings in InfluxDB: 33 values in the last 15 min; latest: CoolingPowerConsumption=0.00, HeatingPowerConsumption=0.00, Occupancy=1.00, SupplyAirSetpoint=69.80, SupplyAirflowRate=-0.00, SupplyFanPowerConsumption=0.00, SupplyFanSpeed=0.00, ZoneAirCoolingSetpoint=80.00, ZoneAirHeatingSetpoint=60.00, ZoneAirTemperature=70.96, ZoneCo2Concentration=422.12
-[PASS] bestest_hydronic: readings in InfluxDB: 27 values in the last 15 min; latest: ControlStagePump=1.00, HeatingPowerConsumption=0.00, Occupancy=1.00, PumpPowerConsumption=12.25, SupplyHeaterSetpoint=68.00, ZoneCo2Concentration=690.12, ZoneOperativeCoolingSetpoint=80.00, ZoneOperativeHeatingSetpoint=60.00, ZoneOperativeTemperature=70.34
-[PASS] bestest_air: command round trip: SupplyAirSetpoint 69.8 -> 71.8 °F written via http://ui:8443/gs; BOPTEST reported 71.80 °F back
-[PASS] bestest_hydronic: command round trip: SupplyHeaterSetpoint 68.0 -> 70.0 °F written via http://ui:8443/gs; BOPTEST reported 70.00 °F back
-[PASS] web UI served: GET / -> 200; static/js/main.5f7f838b.js -> 200
+  waiting for data: …
+[PASS] bestest_air: readings in InfluxDB: 44 values stored; latest: …, SupplyAirSetpoint=74.00, …, SupplyFanSpeed=0.90, ZoneAirCoolingSetpoint=84.00, ZoneAirHeatingSetpoint=62.00, …
+[PASS] bestest_hydronic: readings in InfluxDB: 27 values stored; latest: ControlStagePump=1.00, …, SupplyHeaterSetpoint=74.00, …, ZoneOperativeCoolingSetpoint=84.00, ZoneOperativeHeatingSetpoint=62.00, …
+[PASS] bestest_air: command round trip: SupplyAirSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; BOPTEST reported 76.00 °F back
+[PASS] bestest_hydronic: command round trip: SupplyHeaterSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; BOPTEST reported 76.00 °F back
+[PASS] web UI served: GET / -> 200; static/js/main.<hash>.js -> 200
 6/6 checks passed
 ```
+
+The latest values depend on when the check runs. For example, `Occupancy` and the zone setpoints follow the schedule on the simulated time ([Time stamps and dates](#time-stamps-and-dates)).
 
 **The `waiting` lines.** Before the first data, the check prints `waiting for InfluxDB data (InfluxDBClientError)`, because the databases are created with the first write. Then it counts the readings that have arrived, until there are at least 20 per case.
 
@@ -387,7 +413,14 @@ docker compose down -v                              # BOPTEST (option A)
 cd ../ornl-building-interactive-toolkit
 ```
 
-**`down -v` keeps the InfluxDB data.** InfluxDB writes into the folder `middleware/influxdb-data/`, a bind mount, and `down -v` does not remove it. A second run then shows the old readings next to the new ones; the check looks at the last 15 min only, so it is not affected. For a clean second run, delete the folder after `down -v`:
+**`down -v` keeps the InfluxDB data. Delete it before every new start.** InfluxDB writes into the folder `middleware/influxdb-data/`, a bind mount, and `down -v` does not remove it.
+- A new start begins BOPTEST's scenario again, so its readings get the same time stamps as those of the earlier run.
+- InfluxDB then overwrites the old points one by one, and the charts mix the two runs.
+- The check (step 7) can also give a false result:
+  - it counts the old readings, so the readings check can pass before any new reading has arrived;
+  - after a longer earlier run, the round trip waits for readings newer than the old run's last one, and fails after 8 min.
+
+Delete the folder after `down -v`:
 
 ```bash
 rm -rf middleware/influxdb-data          # Linux: sudo rm -rf …   PowerShell: Remove-Item -Recurse -Force middleware\influxdb-data
