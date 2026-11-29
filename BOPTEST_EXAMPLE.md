@@ -22,7 +22,7 @@ You only need **Docker**: Python, Node.js and the build tools all run inside con
 | Step 5, `docker compose build` | about 4.5 min without Docker's cache (273 s); about 3 min with it (172 s) |
 | Step 5, `docker compose up -d` | 14 s |
 | First data from BOPTEST | about 70 s after `up` (69 s) when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
-| Step 7, the check | about 70 s once data flow (68 s in our test run, 5 s heartbeat). With the 30 s heartbeat and right after a first start, it took 248 s. |
+| Step 7, the check | about 70 s once data flow (68 s in our test run, 5 s heartbeat). With the 30 s heartbeat and right after a first start, it took 248 s. After the scenario's end it takes about 16 min and reports 4/6 (968 s in our test run; step 7). |
 | **Steps 3–7 in total** | **about 11–12 min** (681 s = 4 + 142 + 273 + 14 + 248 s) |
 | Charts with a whole occupied period | Hydronic after about 17 min of running, Air after about 41 min (see [Time stamps and dates](#time-stamps-and-dates)) |
 | The whole 14-day scenario | about 5.6 h (5 h 36 min in our test run) |
@@ -38,7 +38,7 @@ The first download of the base images, and of BOPTEST with option A, adds to thi
 | Docker Engine or Docker Desktop | with BuildKit (the default since Docker 23) | Tested with 29.9.2 and 29.9.3. |
 | Docker Compose | v2.20 or later | The `include:` directive needs 2.20. Check with `docker compose version`. Tested with v5.6.1 and v5.7.0. |
 | git | any | Clone with git, so that the repository's `.gitattributes` keeps the scripts that run in Linux containers with LF line endings, also on Windows. |
-| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 140 MB after a whole 14-day run (139 MB in ours), almost all InfluxDB's fixed overhead and its own `_internal` database. ORBIT's own readings for the 14 days are about 0.2 MB. |
+| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 120 MB after a whole 14-day run (119 MB in our test run; an earlier run's 139 MB also held stray rows written after the scenario's end), almost all InfluxDB's fixed overhead and its own `_internal` database. ORBIT's own readings for the 14 days are about 0.2 MB. |
 | Memory | 8 GB or more for Docker | The web-server and client builds are the largest consumers. |
 | Network | internet access during the first build | npm, PyPI, Docker Hub and GitHub |
 
@@ -284,10 +284,12 @@ Measured in our test run: 7.9, 16.9, 31.9 and 40.9 min after the scenario's firs
   - ORBIT's middleware answers only after that first reading. So the first step, 00:00–00:05, runs on BOPTEST's baseline control, and the first stored reading shows BOPTEST's baseline values, for example a supply air temperature of 69.8 °F.
   - From the second step on, BOPTEST runs with ORBIT's commands.
   - In an earlier test run, before this start order, the readings of 00:05 to 00:15 were lost, and the first four steps ran on the baseline.
+  - In our test run, with this start order, the first stored reading was at 00:05 in both rooms, and only one step ran on the baseline: in BOPTEST's own record (`/results`) ORBIT's overrides are active (`_activate` = 1) from the second step on.
 - **The scenario ends after 14 simulated days,** after about 5.6 h of running (5 h 36 min in our test run).
   - The Interface agents then stop stepping and release their BOPTEST tests (`PUT /stop`), so BOPTEST's workers are free again.
-  - Nothing more is written, and the charts keep the 14 days.
-  - The check (step 7) no longer passes after the end: no new reading can come back, so both round trips fail after 8 min each, and it reports 4/6.
+  - Nothing more is written, because the agents publish nothing after the end. In our test run (local BOPTEST) the agents made no step after BOPTEST's end message, and neither database held a row from 2020 on. The UI gateway also stores nothing for a system whose post carries no values; that is a second line of defence, which the run did not need.
+  - The charts keep the 14 days.
+  - The check (step 7) no longer passes after the end. No new reading can come back, so each round trip waits about 8 min for one. The check then reports 4/6 after about 16 min (968 s in our test run); it has not hung.
   - For a new run, stop ORBIT, delete `middleware/influxdb-data/`, and start again.
 - **The charts must be set to these dates.** The charts' default window and the *Past …* buttons count back from now, so they show none of these readings. Set each chart's *Start Time* and *End Time* to the room's dates; step 6 says how.
 
@@ -403,7 +405,16 @@ docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run -
 - **BOPTEST URL.** The check uses `http://host.docker.internal:8000`, or `BOPTEST_URL` if you set it in step 2. Set it again in a new shell.
 - **Network.** The check joins the network `orbit_default`, which is the network of the Compose project `orbit` started in step 5. If you started ORBIT under another project name (`COMPOSE_PROJECT_NAME` in `web-app/.env`, or `-p`), set `ORBIT_NETWORK=<project>_default`.
 - **Runtime.** About 70 s once data are flowing (68 s in our test run). Right after `up -d` it first waits for the data, which arrive about a minute after `up`.
-- **Run it during the scenario.** After the scenario's end (about 5.6 h of running) no new reading comes back, so the two round trips fail and the check reports 4/6.
+- **Run it during the scenario.** After the scenario's end (about 5.6 h of running) no new reading comes back. Each round trip then waits about 8 min for one, so the check takes about 16 min (968 s in our test run) and reports 4/6; it has not hung. The two round trips then print:
+
+  ```
+  [FAIL] bestest_air: command round trip: SupplyAirSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; value never came back from BOPTEST; restored to 74.0 °F
+  [FAIL] bestest_hydronic: command round trip: SupplyHeaterSetpoint 74.0 -> 76.0 °F written via http://ui:8443/gs; value never came back from BOPTEST; restored to 74.0 °F
+
+  4/6 checks passed; failed: bestest_air: command round trip, bestest_hydronic: command round trip
+  ```
+
+  Here *restored to 74.0 °F* means only that the gateway accepted the write-back; after the end no reading can confirm it.
 - **Waiting limit.** The check waits up to 15 min for data. If BOPTEST's workers are still busy (step 5), wait until the gateway log shows `Writing..` lines before you start it, or set `WAIT_MINUTES=30`.
 
 **Output of a test run.** This is from a Windows test run with BOPTEST on port 8040. The check ran last, after 50 min of running with the defaults only.
@@ -496,7 +507,7 @@ rm -rf middleware/influxdb-data          # Linux: sudo rm -rf …   PowerShell: 
 
 | Path | Created by |
 |---|---|
-| `middleware/influxdb-data/` | InfluxDB data (step 5); about 140 MB after a whole 14-day run, almost all InfluxDB's own overhead |
+| `middleware/influxdb-data/` | InfluxDB data (step 5); about 120 MB after a whole 14-day run, almost all InfluxDB's own overhead |
 | `middleware/certs/`, `web-app/docker/certs/` | local certificates (step 5); may be empty |
 | `examples/boptest/generated/` | `configure` (step 3): the converter's raw output |
 | `configuration-converter/utils/__pycache__/` | `configure` (step 3): Python bytecode |
