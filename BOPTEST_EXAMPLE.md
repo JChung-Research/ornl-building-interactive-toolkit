@@ -38,7 +38,7 @@ The first download of the base images, and of BOPTEST with option A, adds to thi
 | Docker Engine or Docker Desktop | with BuildKit (the default since Docker 23) | Tested with 29.9.2 and 29.9.3. |
 | Docker Compose | v2.20 or later | The `include:` directive needs 2.20. Check with `docker compose version`. Tested with v5.6.1 and v5.7.0. |
 | git | any | Clone with git, so that the repository's `.gitattributes` keeps the scripts that run in Linux containers with LF line endings, also on Windows. |
-| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 120 MB after a whole 14-day run (119 MB in our test run; an earlier run's 139 MB also held stray rows written after the scenario's end), almost all InfluxDB's fixed overhead and its own `_internal` database. ORBIT's own readings for the 14 days are about 0.2 MB. |
+| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 120 MB after a whole 14-day run (119 MB in our test run; the size changes as InfluxDB compacts its files: one run's folder read 139 MB at one moment and 105.5 MB 55 min later, with the same data), almost all InfluxDB's fixed overhead and its own `_internal` database. ORBIT's own readings for the 14 days are about 0.2 MB. |
 | Memory | 8 GB or more for Docker | The web-server and client builds are the largest consumers. |
 | Network | internet access during the first build | npm, PyPI, Docker Hub and GitHub |
 
