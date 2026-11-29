@@ -6,16 +6,16 @@ import { SERVICE_ENDPOINT_LOGIN, SERVICE_ENDPOINT_READ_USER, SERVICE_ENDPOINT_UP
 const mock = {
   [SERVICE_ENDPOINT_LOGIN]: {
     payload: {
-      email: "demo@pnnl.gov",
+      email: "demo@example.com",
       password: "password",
     },
-    result: { email: "demo@pnnl.gov", password: "password" },
+    result: { email: "demo@example.com", password: "password" },
   },
   [SERVICE_ENDPOINT_READ_USER]: {
     payload: null,
     result: {
       id: 1,
-      email: "demo@pnnl.gov",
+      email: "demo@example.com",
       scope: "user",
       preferences: {},
       bldgAccess: {},
@@ -24,7 +24,7 @@ const mock = {
   },
   [SERVICE_ENDPOINT_UPDATE_USER]: {
     payload: {
-      email: "demo@pnnl.gov",
+      email: "demo@example.com",
       password: "password",
       preferences: {},
       bldgAccess: {},
@@ -32,7 +32,7 @@ const mock = {
     },
     result: {
       id: 1,
-      email: "demo@pnnl.gov",
+      email: "demo@example.com",
       scope: "user",
       preferences: {},
       bldgAccess: {},

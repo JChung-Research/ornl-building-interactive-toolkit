@@ -433,7 +433,7 @@ docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run -
 6/6 checks passed
 ```
 
-The first line is cut at 80 characters by the check itself. During the check the supply setpoints were raised for 6 readings (30 simulated minutes, 30 s of wall clock), and they read 74 °F again from the next one.
+The first line is cut at 80 characters by the check itself. The bundle's name, `main.<hash>.js`, follows the client's sources and settings, so a build of this release shows a different name. During the check the supply setpoints were raised for 6 readings (30 simulated minutes, 30 s of wall clock), and they read 74 °F again from the next one.
 
 The latest values depend on when the check runs. For example, `Occupancy` and the zone setpoints follow the schedule on the simulated time ([Time stamps and dates](#time-stamps-and-dates)).
 
