@@ -264,8 +264,10 @@ class InterfaceAgent(Agent):
         base, _, testid = self.url.rpartition('/advance/')   # self.url is <BOPTEST>/advance/<testid> (control_init)
         stop_url = '{}/stop/{}'.format(base, testid)
         try:
-            r = requests.put(stop_url, headers=API_HEADER, timeout=30)
-            _log.info('[BOPTEST] PUT {}: {} {}'.format(stop_url, r.status_code, r.text[:200]))
+            # No JSON content type: BOPTEST parses every application/json request as JSON, so an empty body fails with 500 "Unexpected end of JSON input".
+            r = requests.put(stop_url, timeout=30)
+            log = _log.info if r.status_code == 200 else _log.warning
+            log('[BOPTEST] PUT {}: {} {}'.format(stop_url, r.status_code, r.text[:200]))
         except Exception as e:
             _log.warning('[BOPTEST] PUT {} failed: {}'.format(stop_url, e))
 
