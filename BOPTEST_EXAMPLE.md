@@ -281,12 +281,13 @@ Measured in our test run: 7.9, 16.9, 31.9 and 40.9 min after the scenario's firs
   - **Charts.** With 15-minute buckets, the chart shows an in-between value in the 08:00 and 17:00 buckets, for example 67.3 °F between 62 and 70 °F.
 - **The first step runs on BOPTEST's own control.**
   - The agents that receive the readings start before the ones that send them, so a room's first reading (00:05) is stored.
-  - ORBIT's middleware answers only after that first reading. So the first step, 00:00–00:05, runs on BOPTEST's baseline control, and the first stored reading shows BOPTEST's baseline values, for example a supply air temperature of 69.8 °F.
+  - ORBIT's middleware answers only after that first reading. So the first step, 00:00–00:05, runs on BOPTEST's baseline control, and the first stored reading shows BOPTEST's baseline values, for example, in Air, a supply air temperature setpoint of 69.8 °F and a fan speed of 0.
   - From the second step on, BOPTEST runs with ORBIT's commands.
   - In an earlier test run, before this start order, the readings of 00:05 to 00:15 were lost, and the first four steps ran on the baseline.
   - In our test run, with this start order, the first stored reading was at 00:05 in both rooms, and only one step ran on the baseline: in BOPTEST's own record (`/results`) ORBIT's overrides are active (`_activate` = 1) from the second step on.
 - **The scenario ends after 14 simulated days,** after about 5.6 h of running (5 h 36 min in our test run).
-  - The Interface agents then stop stepping and release their BOPTEST tests (`PUT /stop`), so BOPTEST's workers are free again.
+  - The Interface agents then stop stepping and release their BOPTEST tests (`PUT /stop`), so BOPTEST's workers are free again. In our test (local BOPTEST), both calls were answered with 200, and both tests were released within a second.
+  - If the call fails, the agent logs a WARNING (this branch was checked with a stubbed BOPTEST only), and BOPTEST frees the worker itself after 15 min without requests, which is what freed the workers in our test run.
   - Nothing more is written, because the agents publish nothing after the end. In our test run (local BOPTEST) the agents made no step after BOPTEST's end message, and neither database held a row from 2020 on. The UI gateway also stores nothing for a system whose post carries no values; that is a second line of defence, which the run did not need.
   - The charts keep the 14 days.
   - The check (step 7) no longer passes after the end. No new reading can come back, so each round trip waits about 8 min for one. The check then reports 4/6 after about 16 min (968 s in our test run); it has not hung.
