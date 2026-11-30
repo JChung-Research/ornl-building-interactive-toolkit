@@ -247,8 +247,10 @@ docker compose --env-file web-app/.env logs --tail 20 ui
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `BOPTEST_SIM_YEAR` | `2019`, set in `middleware/docker-compose.yml` | The year of the time stamps. To use another year, add `BOPTEST_SIM_YEAR=<year>` to `web-app/.env`, or export it in the shell, before `up -d`. |
-| `TIME_ACCELERATOR`, `TIME_STEP` | `1`, `60` | No effect on the BOPTEST cases. They apply only to readings that carry no `time`; see `middleware/README.md`. |
+| `BOPTEST_SIM_YEAR` | `2019`, the UI gateway's default | The year of the time stamps. |
+| `TIME_ACCELERATOR`, `TIME_STEP` | `1`, `60`, the UI gateway's defaults | No effect on the BOPTEST cases. They apply only to readings that carry no `time`; see `middleware/README.md`. |
+
+`middleware/docker-compose.yml` sets none of these. To change one, add it to the `environment` of the `ui` service there, for example `BOPTEST_SIM_YEAR: "2020"`, before `up -d`. Set in `web-app/.env` or in the shell, they do not reach the gateway.
 
 **Why 2019.**
 - BOPTEST's BESTEST Hydronic model counts the weekdays of its occupants from 1 January 2019, a Tuesday, so its day 0 is a Tuesday. BESTEST Air has the same schedule every day.

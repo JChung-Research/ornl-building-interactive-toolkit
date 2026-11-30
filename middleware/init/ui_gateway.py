@@ -69,13 +69,14 @@ t_bldg: Dict[str, Dict[str, Any]] = {}
 #   TIME_ACCELERATOR unset or 1: the wall clock.
 #   TIME_ACCELERATOR > 1: a stepped clock with one clock per system. Each reading of a system moves that system's
 #   clock forward by TIME_STEP seconds. Set TIME_STEP to BOPTEST's step (300 s) to follow BOPTEST's simulated time.
-# middleware/docker-compose.yml passes the variables in; an empty value means "not set".
+# Defaults: TIME_ACCELERATOR 1, TIME_STEP 60, BOPTEST_SIM_YEAR 2019. middleware/docker-compose.yml sets none of them;
+# to change them, add them to the ui service's environment there. An empty value means "not set".
 timestamp = datetime.now(timezone.utc)  # last time stamp given to a reading (also reported to the web server)
 _time_accelerator_val = int(os.environ.get('TIME_ACCELERATOR') or '1')
 print("_time_accelerator_val: ", _time_accelerator_val)
 time_accelerator = _time_accelerator_val > 1
 _time_step_seconds = int(os.environ.get('TIME_STEP') or '60')  # simulation time step
-_boptest_sim_year = int(os.environ.get('BOPTEST_SIM_YEAR') or datetime.now().year)
+_boptest_sim_year = int(os.environ.get('BOPTEST_SIM_YEAR') or 2019)
 _clock_start = timestamp                # first time stamp of every system's stepped clock
 _sim_clock: Dict[str, datetime] = {}    # next time stamp of each system while TIME_ACCELERATOR > 1
 

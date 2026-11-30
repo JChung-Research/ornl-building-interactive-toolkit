@@ -72,7 +72,7 @@ On every heartbeat, the agent calls `POST /advance` with the current control val
   - **Stepped clock**, otherwise, with `TIME_ACCELERATOR` above 1. Each system has its own clock, which starts at the gateway's start time and advances by `TIME_STEP` seconds (default 60) per reading of that system.
   - **Wall clock**, otherwise. This is the default for readings without `time`.
 
-  `middleware/docker-compose.yml` passes the three variables to the `ui` service, with the defaults `TIME_ACCELERATOR=1`, `TIME_STEP=60` and `BOPTEST_SIM_YEAR=2019`. Set them in `web-app/.env`, read with `--env-file`, or in the shell.
+  The gateway's defaults are `TIME_ACCELERATOR=1`, `TIME_STEP=60` and `BOPTEST_SIM_YEAR=2019`. `middleware/docker-compose.yml` sets none of them. To change one, add it to the `environment` of the `ui` service there; set in `web-app/.env` or in the shell, it does not reach the gateway.
 - **Sensor requests.** `get_temperature_setpoints` (`POST /gs`) returns a system's readings for the requested window. A request without a window gets the 6 hours up to the system's newest stored reading, or up to now when nothing is stored. The gateway stores nothing for a system whose post carries no values.
 
 ### Unit configs and startup defaults
