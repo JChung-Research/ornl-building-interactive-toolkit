@@ -16,7 +16,6 @@ WORKDIR /app
 COPY init/ui_gateway.py init/holiday_utils.py /app/
 RUN mkdir -p /app/influxdb_historian
 COPY init/influxdb_historian/influxdb_utils.py /app/influxdb_historian/influxdb_utils.py
-# Point-name mapping (device/emulator point -> application variable), read via DATA_MAPPING_FILE
 COPY ui_config /app/ui_config
 
 # Deps

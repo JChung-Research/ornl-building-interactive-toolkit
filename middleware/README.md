@@ -101,7 +101,7 @@ No keystore or `auth.json` is shipped. VOLTTRON creates a new platform key pair 
 
 ### Base image
 
-`Dockerfile` is built on `senhuang/volttron:6.x`, pinned by digest (`sha256:f93394e3bc7ee5d1d53552f90dac6b3f46433b6cc21c50d68e394ce5d313e367`).
+`Dockerfile` is built on `senhuang/volttron:6.x`. The tag is not pinned. Every test run used the image with digest `sha256:f93394e3bc7ee5d1d53552f90dac6b3f46433b6cc21c50d68e394ce5d313e367`, and on 2026-11-29 the tag still pointed to it.
 - **Contents:** despite its tag, the image contains **VOLTTRON 8.1.3** (2022) with Python 3.6.9 on Ubuntu 18.04. Both Ubuntu 18.04 and Python 3.6 are end-of-life.
 - **Platform:** it exists for `linux/amd64` only. On arm64 hosts it runs under emulation, and `docker build` warns `InvalidBaseImagePlatform`.
 - **Origin:** it is hosted on a personal Docker Hub account. It was built by hand (`docker commit`), so no Dockerfile exists to rebuild it.
