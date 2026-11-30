@@ -1,11 +1,8 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Deployment configuration for the two BOPTEST cases:
-# BESTEST Air and BESTEST Hydronic.
-# The images link BOPTEST's own schematics instead of local ./image/BOPTEST_*.jpg files,
-# so that no BOPTEST content is stored in this repository.
-# Run examples/boptest/configure.sh (see BOPTEST_EXAMPLE.md) to turn it into the component configs.
+# BOPTEST example deployment: BESTEST Air and BESTEST Hydronic. The images link BOPTEST's schematics,
+# so that no BOPTEST content is stored here.
 
 building unit:
   config directory path: "./generated/unit"
@@ -16,7 +13,7 @@ building unit:
     local timezone: UTC
     building type: Small office
     operator: Operator A
-    image: https://raw.githubusercontent.com/ibpsa/project1-boptest/v0.9.0/testcases/bestest_air/doc/images/Schematic.png   # BOPTEST documentation, linked (not copied)
+    image: https://raw.githubusercontent.com/ibpsa/project1-boptest/v0.9.0/testcases/bestest_air/doc/images/Schematic.png
     description: The building is a single room based on the BESTEST Case 900 model definition.
     zone point names*:
         supplyairsetpoint: SupplyAirSetpoint
@@ -94,7 +91,7 @@ building unit:
     local timezone: UTC
     building type: Small office
     operator: Operator A
-    image: https://raw.githubusercontent.com/ibpsa/project1-boptest/v0.9.0/testcases/bestest_hydronic/doc/images/SingleZoneResidentialHydronic_Schematic.png   # BOPTEST documentation, linked (not copied)
+    image: https://raw.githubusercontent.com/ibpsa/project1-boptest/v0.9.0/testcases/bestest_hydronic/doc/images/SingleZoneResidentialHydronic_Schematic.png
     description: The building is a single room based on the BESTEST Case 900 model definition.
     zone point names*:
         supplyheatersetpoint: SupplyHeaterSetpoint

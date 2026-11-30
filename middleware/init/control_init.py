@@ -21,7 +21,6 @@ scenario_period = 'peak_heat_day'
 scenario_pricing = 'highly_dynamic'
 
 def initialize(BASE, testcase):
-    # BOPTEST_URL (environment) overrides the URL from the agent config, e.g. a local BOPTEST on another port.
     BASE = os.environ.get('BOPTEST_URL') or BASE
     _log.info('[INFO] Select testcase: {}'.format(testcase))
 

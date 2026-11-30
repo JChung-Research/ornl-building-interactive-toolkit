@@ -11,7 +11,7 @@
 
 services:
   ecobee:
-    profiles: ["devices"]   # real-building device servers; start with COMPOSE_PROFILES=devices
+    profiles: ["devices"]   # started only with COMPOSE_PROFILES=devices
     build:
       context: .
       dockerfile: Dockerfile.ecobee
@@ -23,7 +23,7 @@ services:
       - "5005:5005"
 
   modbus:
-    profiles: ["devices"]   # real-building device servers; start with COMPOSE_PROFILES=devices
+    profiles: ["devices"]
     build:
       context: .
       dockerfile: Dockerfile.modbus
@@ -33,7 +33,7 @@ services:
       - "5008"                  # internal-only
 
   egauge:
-    profiles: ["devices"]   # real-building device servers; start with COMPOSE_PROFILES=devices
+    profiles: ["devices"]
     build:
       context: .
       dockerfile: Dockerfile.egauge
@@ -49,7 +49,7 @@ services:
       - DEVICE_ADDRESS=0.0.0.0:47808
 
   schneider:
-    profiles: ["devices"]   # real-building device servers; start with COMPOSE_PROFILES=devices
+    profiles: ["devices"]
     build:
       context: .
       dockerfile: Dockerfile.schneider

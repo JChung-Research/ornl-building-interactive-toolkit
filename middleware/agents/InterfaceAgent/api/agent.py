@@ -84,13 +84,12 @@ class InterfaceAgent(Agent):
         self.topic = self.config.get('topic', None)
         self.points = self.config.get('data_point', None)
         self.inputs = self.config.get('inputs', None)
-        # The configuration converter writes no 'building'/'manager' keys; take them from the topic
-        # 'devices/<building>/<manager>/all' when they are absent.
+        # Converter configs have no 'building'/'manager': use the topic 'devices/<building>/<manager>/all'.
         _parts = (self.topic or '').split('/')
         self.building_id = self.config.get('building') or (_parts[1] if len(_parts) > 2 else None)
         self.manager_id = self.config.get('manager') or (_parts[2] if len(_parts) > 2 else None)
         self.u = None
-        self._scenario_ended = False   # BOPTEST: set once the scenario's end is reached
+        self._scenario_ended = False
         self._last_sent_signals = {}
         self._last_sent_time = {}
 
@@ -130,8 +129,7 @@ class InterfaceAgent(Agent):
             if self._scenario_ended:
                 return
             # Check the temperature variables whose unit is Kelvin to convert it to Fahrenheit degree, using 'interface_config' files
-            # Temperatures exchanged with BOPTEST in kelvin: old configs mark them unit 'F' (app side),
-            # converter-generated configs mark them units 'K' (BOPTEST side).
+            # Old configs mark them unit 'F', converter configs units 'K'.
             temp_k_vars = [k for k, v in self.points.items() if v.get('unit') == 'F' or v.get('units') == 'K']
 
             if self.u is not None:
@@ -141,9 +139,7 @@ class InterfaceAgent(Agent):
                     k: temp_f_to_k(v) if k in temp_k_vars else v
                     for k, v in self.u.get('payload').items()
                     }
-                # Override (activate) only the inputs that are sent with a value, so each '<name>_u'
-                # travels with its '<name>_activate'. Until the gateway has answered (self.u is None)
-                # no overrides are sent and BOPTEST keeps its baseline control.
+                # Activate each sent '<name>_u'. Before the gateway's first answer nothing is sent, so BOPTEST keeps its baseline control.
                 data.update({k[:-len('_u')] + '_activate': 1 for k in list(data) if k.endswith('_u')})
             else:
                 data = {} 
@@ -153,7 +149,7 @@ class InterfaceAgent(Agent):
                                                     json=data,
                                                     headers=API_HEADER).json()
 
-        # API inputs for device servers (real buildings)
+        # Device servers (real buildings)
         else:
             _log.info(f'"/get_point" request to {self.manager_id} API')
             try:
@@ -220,8 +216,7 @@ class InterfaceAgent(Agent):
         if result['status'] == 200:
             if self.building_id == 'BOPTEST':
                 if not result.get('payload'):
-                    # After the scenario's end time BOPTEST answers 200 with an empty payload and the message
-                    # 'End of test case scenario time period reached.': stop stepping and publish nothing.
+                    # After the scenario's end BOPTEST answers 200 with an empty payload.
                     self.end_of_scenario(result.get('message'))
                     return
                 _log.info('Advance result: {}'.format(result.get('payload')))
@@ -239,8 +234,7 @@ class InterfaceAgent(Agent):
                     temp1[key] = raw_data[key]
                     temp2[key] = self.points[key]
 
-                # BOPTEST's simulated time (seconds since Jan 1) travels with the readings, so that the gateway can stamp
-                # them with it. It is not a data point: it has no entry in temp2, and the gateway removes it again.
+                # Simulated time (s since Jan 1) for the gateway's time stamps; not a data point (no entry in temp2).
                 if 'time' in result.get('payload'):
                     temp1['time'] = result['payload']['time']
 
@@ -258,13 +252,13 @@ class InterfaceAgent(Agent):
 
 
     def end_of_scenario(self, message):
-        """Stop stepping BOPTEST after the scenario's end, and release the test so that its worker is free."""
+        """Stop stepping and release the BOPTEST test, freeing its worker."""
         self._scenario_ended = True
         _log.info('[BOPTEST] "{}": {} No more steps.'.format(self.manager_id, message))
-        base, _, testid = self.url.rpartition('/advance/')   # self.url is <BOPTEST>/advance/<testid> (control_init)
+        base, _, testid = self.url.rpartition('/advance/')   # self.url: <BOPTEST>/advance/<testid>
         stop_url = '{}/stop/{}'.format(base, testid)
         try:
-            # No JSON content type: BOPTEST parses every application/json request as JSON, so an empty body fails with 500 "Unexpected end of JSON input".
+            # No JSON content type: BOPTEST answers an empty JSON body with 500.
             r = requests.put(stop_url, timeout=30)
             log = _log.info if r.status_code == 200 else _log.warning
             log('[BOPTEST] PUT {}: {} {}'.format(stop_url, r.status_code, r.text[:200]))

@@ -1,9 +1,7 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
-# Message formats of the ecobee device server (device-servers/server_ecobee.py), for reference only;
-# nothing imports this module. Thermostat identifiers and times are placeholders. In a deployment the
-# keys of "output" are the ecobee thermostat identifiers listed in the ECOBEE_ROOM_ID_MAP CSV.
+# Reference only, not imported: message formats of device-servers/server_ecobee.py, with placeholder identifiers.
 
 # /get_point
 """

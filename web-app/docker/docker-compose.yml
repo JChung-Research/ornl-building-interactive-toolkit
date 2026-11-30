@@ -136,8 +136,7 @@ services:
         - HTTPS_PROXY=${HTTPS_PROXY}
         - NO_PROXY=${NO_PROXY}
         - NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED}
-    # Literal block: newlines must be kept so each `fi` ends its `if`. (/app/lib no longer exists: the Prisma engines
-    # are downloaded during `yarn compile`.)
+    # Literal block: each `fi` needs its own line.
     command:
       - bash
       - -c

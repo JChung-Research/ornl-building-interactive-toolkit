@@ -60,25 +60,20 @@ u_o: Dict[str, Dict[str, Any]] = {}
 occ_state: Dict[str, str] = {}
 u_frontend_updated: set = set()  # system_ids with frontend-set values, not yet delivered to InterfaceAgent
 u_frontend_configured: set = set()  # system_ids that have been configured by frontend at least once
-reported_systems: set = set()  # system_ids that have sent at least one reading
+reported_systems: set = set()
 t_bldg: Dict[str, Dict[str, Any]] = {}
 
-# Logical clock: the time stamp of the readings, also used for the schedule and holiday checks.
-#   BOPTEST: the simulated time of the test case, which comes with its readings (set per system in building_control).
-#   For readings without a time:
-#   TIME_ACCELERATOR unset or 1: the wall clock.
-#   TIME_ACCELERATOR > 1: a stepped clock with one clock per system. Each reading of a system moves that system's
-#   clock forward by TIME_STEP seconds. Set TIME_STEP to BOPTEST's step (300 s) to follow BOPTEST's simulated time.
-# Defaults: TIME_ACCELERATOR 1, TIME_STEP 60, BOPTEST_SIM_YEAR 2019. middleware/docker-compose.yml sets none of them;
-# to change them, add them to the ui service's environment there. An empty value means "not set".
-timestamp = datetime.now(timezone.utc)  # last time stamp given to a reading (also reported to the web server)
+# Time stamp of the readings, also used for the schedule: BOPTEST's simulated time when sent; otherwise the wall
+# clock, or with TIME_ACCELERATOR > 1 a stepped clock per system that advances TIME_STEP s per reading.
+# Set in the ui service's environment; middleware/docker-compose.yml sets none.
+timestamp = datetime.now(timezone.utc)  # last reading's time stamp; also reported to the web server
 _time_accelerator_val = int(os.environ.get('TIME_ACCELERATOR') or '1')
 print("_time_accelerator_val: ", _time_accelerator_val)
 time_accelerator = _time_accelerator_val > 1
 _time_step_seconds = int(os.environ.get('TIME_STEP') or '60')  # simulation time step
 _boptest_sim_year = int(os.environ.get('BOPTEST_SIM_YEAR') or 2019)
-_clock_start = timestamp                # first time stamp of every system's stepped clock
-_sim_clock: Dict[str, datetime] = {}    # next time stamp of each system while TIME_ACCELERATOR > 1
+_clock_start = timestamp                # start of each stepped clock
+_sim_clock: Dict[str, datetime] = {}    # system -> next stepped time stamp
 
 
 _CREATED_DBS: set[str] = set()
@@ -86,12 +81,7 @@ _CREATED_DBS: set[str] = set()
 # ----------------- DATA CONVERSION TOOL -----------------
 
 def _load_data_mapping() -> Dict[str, Dict[str, Any]]:
-    """Point-name mapping (device/emulator point -> application variable).
-
-    Loaded from the JSON file named by DATA_MAPPING_FILE (default:
-    /app/ui_config/data_mapping.json, copied in by Dockerfile.ui). The file
-    holds {"data_mapping": {<point>: {"building", "name", "label", "type", "unit"}}}.
-    """
+    """{"data_mapping": {<point>: {"building", "name", "label", "type", "unit"}}} from DATA_MAPPING_FILE."""
     import json
     path = os.environ.get('DATA_MAPPING_FILE', '/app/ui_config/data_mapping.json')
     try:
@@ -107,7 +97,7 @@ def _load_data_mapping() -> Dict[str, Dict[str, Any]]:
 data_mapping: Dict[str, Dict[str, Any]] = _load_data_mapping()
 
 def _write_influx_for_systems(sys_keys: list[str], ts: Optional[datetime] = None):
-    """Write the current y[] snapshot (plus Occupancy) to the right DB per system, stamped with `ts`."""
+    """Write the current y[] snapshot (plus Occupancy) to the right DB per system."""
     if not HISTORIAN_ENABLE:
         return
     ts = ts or timestamp
@@ -179,8 +169,8 @@ def building_of(system_id: str) -> str:
     return os.environ.get("DEFAULT_BUILDING", "default")
 
 
-DEFAULT_TIMEZONE = "America/New_York"   # used for a building whose unit config names no (valid) local_tz
-BUILDING_TIMEZONE: Dict[str, str] = {}  # building -> IANA time zone, from the `local_tz` of the unit configs
+DEFAULT_TIMEZONE = "America/New_York"   # fallback for a unit config without a valid local_tz
+BUILDING_TIMEZONE: Dict[str, str] = {}  # building -> IANA time zone, from the unit configs
 
 def timezone_of(building_id: str) -> str:
     """Return IANA timezone for the given building."""
@@ -188,11 +178,7 @@ def timezone_of(building_id: str) -> str:
 
 
 def _load_unit_configs() -> List[Dict[str, Any]]:
-    """Unit configs written by the configuration converter (web-app/configs/*.config).
-
-    The directory is mounted at UNIT_CONFIG_DIR (default /app/unit_configs). Each file holds the unit's
-    `system`, `local_tz`, `schedule` and `default_setpoints`.
-    """
+    """The converter's unit configs (web-app/configs): system, local_tz, schedule, default_setpoints."""
     import glob, json
     folder = os.environ.get('UNIT_CONFIG_DIR', '/app/unit_configs')
     configs: List[Dict[str, Any]] = []
@@ -387,7 +373,7 @@ class JSONRPCRequest:
 
 # ------------- READ SENSOR DATA FROM VOLTTRON -------------
 def _newest_reading_time(client, dbname: str, measurement: str, system_id: str) -> Optional[datetime]:
-    """Time (UTC) of the newest stored reading of a system, or None when it has none."""
+    """UTC time of the system's newest stored reading, or None."""
     q = f'SELECT LAST("value") FROM "{measurement}" WHERE "system_id"=\'{system_id}\''
     points = list(client.query(q, database=dbname).get_points())
     if not points or not points[0].get("time"):
@@ -422,8 +408,7 @@ def get_temperature_setpoints(system_id: str, time_range: Optional[Dict[str, Any
         client = get_influx_client(dbname)
         _ensure_influx_database(client, dbname, _CREATED_DBS)
         if not (start_time and end_time):
-            # A request without a window (v0.1.0 left the bounds unset here, so the query failed): the 6 hours up to
-            # this system's newest stored reading, which is BOPTEST's simulated time, or up to now when none is stored.
+            # No window: the 6 h up to the newest reading (BOPTEST's time lies in the past), or up to now.
             end_dt = _newest_reading_time(client, dbname, measurement, system_id) or datetime.now(timezone.utc)
             start_time = (end_dt - timedelta(hours=6)).strftime('%Y-%m-%d %H:%M:%S')
             end_time = end_dt.strftime('%Y-%m-%d %H:%M:%S')
@@ -719,7 +704,7 @@ def get_current_occupancy_state(system_id: str, t_state: Dict[str, Any], at: Opt
 
     Args:
         system_id (str): System ID like "manager.bestest_air".
-        at (datetime | None): Time to check; the logical clock `timestamp` when omitted.
+        at (datetime | None): Time to check; default `timestamp`.
 
     Returns:
         str: "occupied" or "unoccupied"
@@ -841,8 +826,7 @@ class agent_control(Resource):
             # Single zone request
             system_id = f"manager.{manager_id}"
             if system_id not in reported_systems:
-                # No control values before the system's first reading: the occupancy, and so the setpoints, are
-                # evaluated at the time of the readings (see building_control), which is not known before that.
+                # Nothing before the first reading: occupancy is evaluated at the readings' time, unknown until then.
                 return {'status': 200, 'payload': {}}
             u_frontend_updated.discard(system_id)
             return {
@@ -913,10 +897,8 @@ class building_control(Resource):
             system_data = body_data[0] if first_key in ['ecobee', 'modbus', 'egauge', 'schneider'] else {first_key: body_data[0]}
 
             # Sync timestamp with BOPTEST simulation clock (if present)
-            # BOPTEST 'time' = seconds since Jan 1 (UTC) of BOPTEST_SIM_YEAR. The InterfaceAgent sends it with the
-            # readings of each BOPTEST system, one system per request, and every test case has its own calendar
-            # (a scenario starts on its own day of the year). So the time is taken out of every system's data,
-            # which keeps it out of y, y_raw and InfluxDB, and stamps that system's reading.
+            # BOPTEST 'time': seconds since Jan 1 (UTC) of BOPTEST_SIM_YEAR, per system (each test case has its
+            # own calendar). Popped so that it is not stored as a point.
             # ui_gateway stores timestamp in UTC; local conversion happens in
             # get_current_occupancy_state() via timezone_of().
             _boptest_time_synced = False
@@ -927,8 +909,7 @@ class building_control(Resource):
                     _boptest_time_synced = True
                     print(f"[INFO] BOPTEST time of '{_sys_key}': {_sim_seconds} s -> {ts}")
 
-            # Time stamp of this reading. In the stepped mode every system has its own clock, so that the readings
-            # of one system move forward by exactly TIME_STEP, however many systems report to the gateway.
+            # One stepped clock per system: each system's readings advance by exactly TIME_STEP.
             if not _boptest_time_synced:
                 if time_accelerator:
                     ts = _sim_clock.get(first_key, _clock_start)
@@ -1050,15 +1031,14 @@ class building_control(Resource):
             else:
                 updated_u = next((v for k, v in u.items() if k in [f"manager.{key}" for key in system_data.keys()]), None)
 
-            # The occupancy-dependent control values of these systems are now up to date: agent_control may deliver them.
+            # agent_control may now deliver these systems' control values.
             reported_systems.update(f"manager.{key}" for key in system_data.keys())
 
             # Persist to InfluxDB (same version & pattern as Alfalfa)
             try:
                 # print("body: ", body)
                 # print("system_data: ", system_data)
-                # Only systems that sent values: an empty post (for example BOPTEST after the scenario's end) would
-                # write the last snapshot again under a wall-clock stamp.
+                # Skip empty posts (BOPTEST after the scenario's end): they would rewrite the last snapshot.
                 written = [key for key, values in system_data.items() if values]
                 if written: _write_influx_for_systems(written, ts)
             except Exception as e:
@@ -1140,13 +1120,7 @@ api_middleware.add_resource(building_control, '/set_point')
 
 
 def seed_unit_defaults() -> None:
-    """Give every configured unit its schedule and default setpoints at startup, without a manual Save.
-
-    The unit configs (see _load_unit_configs) hold what the web server stores for a new unit. This does what
-    the web server's config service does when a unit is saved (set_schedule and set_temperature_setpoints), so
-    that the control signals sent to BOPTEST follow the configured schedule and setpoints. They are delivered
-    after the first reading of the system (agent_control), when its occupancy is known.
-    """
+    """Apply each unit config's schedule and default setpoints at startup, as a Save in the UI would."""
     for cfg in _UNIT_CONFIGS:
         system_id = f"manager.{str(cfg['system']).lower()}"
         if cfg.get('schedule'):

@@ -12,10 +12,10 @@ rm -rf generated
 python /repo/configuration-converter/main.py -i boptest_YAML-config.yml
 
 echo "--- placing generated files"
-cp -v generated/unit/*.config /repo/web-app/configs/                                   # building units -> web server
-cp -v generated/web-server/20211103151730-system-user.json /repo/web-app/docker/init/  # login users -> seed folder
-cp -v generated/web-client/.env_client /repo/web-app/web-client/.env_client            # UI settings -> client build
+cp -v generated/unit/*.config /repo/web-app/configs/
+cp -v generated/web-server/20211103151730-system-user.json /repo/web-app/docker/init/
+cp -v generated/web-client/.env_client /repo/web-app/web-client/.env_client
 cp -v generated/middleware/middleware_config/config /repo/middleware/middleware_config/config
-cp -v generated/middleware/agent_config/* /repo/middleware/agent_config/               # agent configs -> middleware image
-cp -v generated/middleware/scripts/* /repo/middleware/scripts/                         # agent install scripts
+cp -v generated/middleware/agent_config/* /repo/middleware/agent_config/
+cp -v generated/middleware/scripts/* /repo/middleware/scripts/
 echo "--- done"

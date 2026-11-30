@@ -1,7 +1,7 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Helper containers for the BOPTEST cases; no Python needed on the host.
+# Helper containers for BOPTEST_EXAMPLE.md steps 3 and 7; no Python needed on the host.
 #   docker compose -f examples/boptest/docker-compose.tools.yml run --rm configure
 #   docker compose -f examples/boptest/docker-compose.tools.yml run --rm check
 services:
@@ -30,4 +30,4 @@ services:
 networks:
   orbit:
     external: true
-    name: ${ORBIT_NETWORK:-orbit_default}   # the network of the running ORBIT stack (<project>_default)
+    name: ${ORBIT_NETWORK:-orbit_default}   # the ORBIT stack's network, <project>_default

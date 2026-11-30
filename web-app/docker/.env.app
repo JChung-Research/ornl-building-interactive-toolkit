@@ -1,4 +1,4 @@
-# Environment of the web application container (values come from web-app/.env).
+# ${...} values come from web-app/.env
 PORT=3000
 CLUSTER_TYPE=app
 LOG_TRANSPORTS=${LOGGERS}
@@ -24,7 +24,6 @@ REDIS_HOST=redis
 REDIS_PORT=6379
 NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED}
 
-# Authentication: without AUTHENTICATE=true the web server skips session checks (every visitor is treated as signed in).
-# AUTH_PROVIDERS comes from web-app/.env (local = e-mail + password users seeded from web-app/docker/init).
+# Without it the web server treats every visitor as signed in.
 AUTHENTICATE=true
 SESSION_MAX_AGE=2592000

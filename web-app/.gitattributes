@@ -26,6 +26,5 @@
 *.jpg           binary
 *.png           binary
 
-# Rewritten by examples/boptest/configure.sh with LF; an LF checkout keeps `git status` clean after
-# `configure` on Windows too (with `*.json text` alone, Windows checks it out with CRLF)
+# configure.sh rewrites these with LF; keeps `git status` clean on Windows
 docker/init/*.json text eol=lf

@@ -6,14 +6,13 @@ FROM node:20
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
-# Build-time only; see the note in Dockerfile (builder stage).
+# Build-time only; see Dockerfile
 ARG NODE_TLS_REJECT_UNAUTHORIZED
 
 ENV HTTP_PROXY=${HTTP_PROXY}
 ENV HTTPS_PROXY=${HTTPS_PROXY}
 ENV NO_PROXY=${NO_PROXY}
 
-# prisma engines are downloaded by `prisma generate` (no local engine files needed)
 # may be necessary for proxy with self signed cert
 RUN npm config set strict-ssl false
 

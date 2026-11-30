@@ -1,17 +1,9 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
-"""Pass/fail check of the two BOPTEST cases on a running ORBIT stack.
+"""Pass/fail check of the BOPTEST cases on a running ORBIT stack (service `check` of docker-compose.tools.yml).
 
-Run inside the ORBIT Compose network (see docker-compose.tools.yml, service `check`).
-It checks, for BESTEST Air and BESTEST Hydronic:
-
-  1. BOPTEST answers at BOPTEST_URL.
-  2. Readings from the test case arrive in InfluxDB (the dashboard's data source).
-  3. A command written through the UI gateway (the path the dashboard uses) reaches
-     BOPTEST and comes back as the test case's reported input value. The value from
-     before the check is then written back through the gateway.
-
-and that the web application serves the operator UI.
+Per case: BOPTEST answers, readings reach InfluxDB, and a command sent through the UI gateway comes back from
+BOPTEST, after which the old value is written back. Also: the web app serves the UI.
 """
 import json
 import os
@@ -26,7 +18,7 @@ GATEWAY = os.environ.get("GATEWAY_URL", "http://ui:8443")
 WEB_APP = os.environ.get("WEB_APP_URL", "http://app:3000")
 WAIT_MINUTES = float(os.environ.get("WAIT_MINUTES", "15"))
 CASES = {
-    # case id: (unit config written by the converter, command used for the round trip)
+    # case: (unit config, round-trip command)
     "bestest_air": ("/repo/web-app/configs/config_BOPTEST-BESTEST-Air-bestest_air.config", "SupplyAirSetpoint"),
     "bestest_hydronic": ("/repo/web-app/configs/config_BOPTEST-BESTEST-Hydronic-bestest_hydronic.config", "SupplyHeaterSetpoint"),
 }
@@ -39,11 +31,9 @@ def report(name, ok, detail):
     print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}", flush=True)
 
 
-# The readings carry BOPTEST's simulated time (ui_gateway.py): Jan 1 of BOPTEST_SIM_YEAR (2019 by default) plus the
-# `time` that BOPTEST returns, so the stamps lie in the past. The gateway's stepped clock or wall clock applies only to
-# data without `time`. So the check does not compare time stamps with the wall clock; it only looks at their order.
+# The stamps are BOPTEST's simulated time, in the past: only their order is checked, not their age.
 def latest(case):
-    """Latest value and time of every variable written for a case."""
+    """{variable: (latest value, its time)} for a case."""
     q = f'SELECT last("value") FROM "{case}" GROUP BY "name"'
     out = {}
     for (meas, tags), rows in influx.query(q, database=case).items():
@@ -58,14 +48,12 @@ def count(case):
     return pts[0]["count"] if pts else 0
 
 
-# 1. BOPTEST
 try:
     r = requests.get(f"{BOPTEST_URL}/version", timeout=10)
     report("BOPTEST reachable", r.ok, f"{BOPTEST_URL}/version -> {r.status_code} {r.text.strip()[:80]}")
 except Exception as exc:
     report("BOPTEST reachable", False, f"{BOPTEST_URL}: {exc}")
 
-# 2. Readings arrive
 deadline = time.time() + WAIT_MINUTES * 60
 counts = {}
 while time.time() < deadline:
@@ -84,10 +72,7 @@ for case in CASES:
     report(f"{case}: readings in InfluxDB", counts.get(case, 0) >= 20, f"{counts.get(case, 0)} values stored; latest: {shown}")
 
 def write_back(body, command, old):
-    """Post the round trip's body again with the command at its value from before the check.
-
-    Returns None when the gateway accepted it, otherwise the reason. It does not wait for BOPTEST.
-    """
+    """Write the command's old value back through the gateway. Returns None on success, else the reason."""
     body["params"]["data"][command] = old
     try:
         r = requests.post(f"{GATEWAY}/gs", json=body, timeout=15)
@@ -98,30 +83,27 @@ def write_back(body, command, old):
         return f"{exc.__class__.__name__}: {exc}"
 
 
-# 3. Command round trip through the UI gateway. Afterwards the value read before the check is written back, so
-# that the run goes on with the room's own value; the readings show the raised value for a few steps.
 for case, (unit_file, command) in CASES.items():
-    accepted = None   # (body, old value) once the gateway has accepted the raised value
+    accepted = None   # (body, old value) once the gateway accepts
     try:
         unit = json.load(open(unit_file, encoding="utf-8"))
         snap = latest(case)
-        # The unit's configured setpoints, with the command raised by 2 (or lowered, near the top of the range). The
-        # zone setpoints come from the configuration, not from the latest readings: a reading may be an unoccupied
-        # value, and the gateway would then keep it as the occupied setpoint.
+        # Configured setpoints, not the latest readings: a reading may be an unoccupied value, which the gateway
+        # would keep as the occupied setpoint.
         data = dict(unit.get("default_setpoints", {}))
         old = snap[command][0]
         new = round(old + 2.0 if old < 80 else old - 2.0, 1)
         data[command] = new
         body = {"jsonrpc": "2.0", "id": f"manager.{case}", "method": "set_temperature_setpoints",
                 "params": {"authentication": True, "data": data}}
-        newest_before = snap[command][1]   # time stamp of the newest reading of the command before it is sent
+        newest_before = snap[command][1]
         r = requests.post(f"{GATEWAY}/gs", json=body, timeout=15)
         if not (r.ok and r.json().get("status") == 200):
             report(f"{case}: command round trip", False, f"gateway answered {r.status_code} {r.text[:200]}")
             continue
         accepted = (body, old)
         seen = None
-        for _ in range(16):   # up to 8 minutes, polled every 30 s; one BOPTEST step per heartbeat (5 s in boptest_YAML-config.yml)
+        for _ in range(16):
             time.sleep(30)
             q = (f'SELECT "value" FROM "{case}" WHERE "name"=\'{command}\' '
                  f"AND time > '{newest_before}'")
@@ -144,7 +126,6 @@ for case, (unit_file, command) in CASES.items():
             detail += f"; restoring {accepted[1]:.1f} °F failed: {error}"
     report(f"{case}: command round trip", ok, detail)
 
-# 4. Operator UI is served
 try:
     page = requests.get(f"{WEB_APP}/", timeout=15)
     script = next((part.split('"')[0] for part in page.text.split('src="/')[1:] if part.startswith("static/js/main")), None)

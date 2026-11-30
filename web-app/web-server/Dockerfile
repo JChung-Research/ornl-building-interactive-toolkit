@@ -14,7 +14,6 @@ ENV NO_PROXY=${NO_PROXY}
 # build output type
 ENV BUILD_OUTPUT=standalone
 
-# prisma engines are downloaded by `prisma generate` (binaryTargets in prisma/schema.prisma)
 # may be necessary for proxy with self signed cert
 RUN npm config set strict-ssl false
 
@@ -22,7 +21,7 @@ RUN npm config set strict-ssl false
 RUN echo "http://dl-cdn.alpinelinux.org/alpine/v3.20/main" > /etc/apk/repositories && \
     echo "http://dl-cdn.alpinelinux.org/alpine/v3.20/community" >> /etc/apk/repositories
 
-# curl: healthcheck and starting services; openssl: required by the Prisma engines on Alpine
+# curl: healthcheck and starting services; openssl: Prisma engines
 RUN apk add --no-cache curl openssl
 
 # setup yarn
@@ -46,8 +45,7 @@ RUN yarn install
 
 # Rebuild the source code only when needed
 FROM base AS builder
-# Build-time only (not stored in the image): set NODE_TLS_REJECT_UNAUTHORIZED=0 in web-app/.env when a TLS-intercepting
-# proxy blocks the Prisma engine download during `yarn compile`.
+# Build-time only: 0 in web-app/.env when a TLS-intercepting proxy blocks the Prisma engine download
 ARG NODE_TLS_REJECT_UNAUTHORIZED
 WORKDIR /app
 COPY --from=deps /app/node_modules/ ./node_modules/

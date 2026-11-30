@@ -419,7 +419,6 @@ class Dashboard extends React.Component<UnitsProps, UnitsState> {
     this.sensorDataInterval = setInterval(() => {
       if (!this.state.pollSensorData) return;
 
-      // poll every open building (the later design opens all of them), not only the first one
       Object.keys(this.state.openBuildings || {}).forEach((openBldg) => this.getVoltData(openBldg));
     }, 5000 * 12);// * 5);
   }
@@ -505,7 +504,7 @@ componentDidUpdate(prevProps: UnitsProps) {
       }
     };
 
-    // Show the unit's campus tab (only the active tab panel is rendered) and open its building, then scroll
+    // Only the active tab panel is rendered: show the unit's campus tab before scrolling
     const unitCampus = unit?.campus || "Unknown";
     if (unit && (this.state.activeCampus !== unitCampus || !this.state.openBuildings?.[bldgKey])) {
       this.setState(
@@ -3416,7 +3415,7 @@ componentDidUpdate(prevProps: UnitsProps) {
     }
 
     const campusIds = Object.keys(campusGroups).sort();
-    // Default tab: the ?campus= campus (after the filter above it is the only one left), otherwise the first campus
+    // With ?campus=, the filter above leaves only that campus
     const activeCampus =
       this.state.activeCampus && campusIds.includes(this.state.activeCampus) ? this.state.activeCampus : campusIds[0];
     const accessibleBldgs = this.userAccessibleBldgs();
@@ -3498,8 +3497,7 @@ componentDidUpdate(prevProps: UnitsProps) {
         )} */}
 
         <h1>Building Units</h1>
-        {/* Campus tabs, ported from the Nov 2025 Dashboard. Switching tabs changes only
-            activeCampus: openBuildings must stay as it is, because the 60 s sensor poll covers every open building. */}
+        {/* Campus tabs. Switching keeps openBuildings: the sensor poll covers every open building. */}
         <Card className="campus-tabs" elevation={1}>
           <Tabs
             id="campus-tabs"
@@ -3509,7 +3507,6 @@ componentDidUpdate(prevProps: UnitsProps) {
             onChange={(id) => this.setState({ activeCampus: String(id) })}
           >
             {campusIds.map((campusId) => {
-              // Nov 2025 rule: administrators see every building, other users only those they can access
               const bldgNames = Object.keys(campusGroups[campusId])
                 .sort()
                 .filter((bldgName) => this.isAdmin() || accessibleBldgs.includes(bldgName));

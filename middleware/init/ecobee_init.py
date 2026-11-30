@@ -5,7 +5,7 @@ import logging, csv, os
 from volttron.platform.agent import utils
 from typing import Dict, Tuple, Any, Union
 
-# Site-specific CSV mapping thermostat room names <-> ecobee identifiers (not shipped).
+# CSV: room name <-> ecobee thermostat identifier; site-specific, not shipped.
 ROOM_ID_MAP = os.environ.get("ECOBEE_ROOM_ID_MAP", "/home/volttron/volttron/app_agents/client/room_id.csv")
 
 utils.setup_logging()
@@ -14,12 +14,10 @@ _log = logging.getLogger(__name__)
 # Base URL for the ecobee Smart Themostat API endpoint
 HEADERS = {'Content-Type': 'application/json'}
 
-# Rooms whose thermostats are read and controlled: comma-separated room names as they appear in the
-# ECOBEE_ROOM_ID_MAP CSV (e.g. "101,102,201"). Empty (the default) selects every room in the map.
+# Comma-separated room names from the ECOBEE_ROOM_ID_MAP CSV; empty selects every room.
 selected_room = [r.strip() for r in os.environ.get("ECOBEE_SELECTED_ROOMS", "").split(",") if r.strip()]
 
 def _room_selected(name: str) -> bool:
-    """True when no room filter is configured or the room is in it."""
     return not selected_room or str(name) in selected_room
 
 def initialize(BASE, system_id):

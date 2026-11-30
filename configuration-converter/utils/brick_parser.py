@@ -99,7 +99,7 @@ def generate_configs_from_brick(brick_path: str, out_dir: str) -> List[str]:
             points = {p for e in equip for p in g.objects(e, BRICK.hasPoint)}
 
             zpn: Dict[str, str] = {}
-            for p in sorted(points):  # sorted: set order varies with PYTHONHASHSEED, which made the output order differ per run
+            for p in sorted(points):  # set order varies with PYTHONHASHSEED
                 canon = _canon_for_point(g, p)
                 if not canon:
                     continue
