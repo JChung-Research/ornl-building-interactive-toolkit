@@ -135,7 +135,7 @@
     "occupancy": {
       "building": "all",
       "name": "Occupancy",
-      "label": "Occuapncy",
+      "label": "Occupancy",
       "type": "occupancy",
       "unit": "bool"
     }
