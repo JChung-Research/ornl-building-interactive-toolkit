@@ -1,0 +1,32 @@
+{
+    "url": "http://modbus:5008",
+    "module": "app_agents.client",
+    "class": "modbus_init",
+    "topic": "devices/SampleCampus/modbus/all",
+    "heartbeat_period": 60,
+    "inputs": {
+        "topic": "devices/SampleCampus/modbus/control"
+    },
+    "data_point": {
+        "power": {
+            "type": "float",
+            "units": "W",
+            "tz": "US/Eastern"
+        },
+        "voltage": {
+            "type": "float",
+            "units": "V",
+            "tz": "US/Eastern"
+        },
+        "current": {
+            "type": "float",
+            "units": "A",
+            "tz": "US/Eastern"
+        },
+        "power_factor": {
+            "type": "float",
+            "units": "None",
+            "tz": "US/Eastern"
+        }
+    }
+}

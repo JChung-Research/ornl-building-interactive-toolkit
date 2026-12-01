@@ -1,0 +1,8 @@
+{
+    "inputs": {
+        "topic": "devices/SampleCampus/ecobee/all"
+    },
+    "module": "app_agents.client",
+    "topic": "devices/SampleCampus/ecobee/control",
+    "class": "ui_init"
+}

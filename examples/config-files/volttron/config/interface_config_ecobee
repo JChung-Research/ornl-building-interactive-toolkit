@@ -1,0 +1,32 @@
+{
+    "url": "http://ecobee:5005",
+    "module": "app_agents.client",
+    "class": "ecobee_init",
+    "topic": "devices/SampleCampus/ecobee/all",
+    "heartbeat_period": 60,
+    "inputs": {
+        "topic": "devices/SampleCampus/ecobee/control"
+    },
+    "data_point": {
+        "ZoneTemperature": {
+            "type": "float",
+            "units": "F",
+            "tz": "US/Eastern"
+        },
+        "desiredHeat": {
+            "type": "float",
+            "units": "F",
+            "tz": "US/Eastern"
+        },
+        "desiredCool": {
+            "type": "float",
+            "units": "F",
+            "tz": "US/Eastern"
+        },
+        "HVACMode": {
+            "type": "string",
+            "units": "None",
+            "tz": "US/Eastern"
+        }
+    }
+}

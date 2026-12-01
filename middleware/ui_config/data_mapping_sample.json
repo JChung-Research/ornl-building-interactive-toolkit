@@ -1,0 +1,72 @@
+{
+  "_comment": [
+    "Point-name mapping for a real building with ecobee thermostats and a Modbus power meter.",
+    "Select it with DATA_MAPPING_FILE=/app/ui_config/data_mapping_sample.json and set DEFAULT_BUILDING",
+    "to the agents' campus, both in the ui service's environment. data_mapping.json is the BOPTEST mapping."
+  ],
+  "data_mapping": {
+    "ZoneTemperature": {
+      "building": "SampleCampus",
+      "name": "ZoneAirTemperature",
+      "label": "Zone air temperature",
+      "type": "sensor",
+      "unit": "°F"
+    },
+    "desiredHeat": {
+      "building": "SampleCampus",
+      "name": "ZoneAirHeatingSetpoint",
+      "label": "Zone heating setpoint",
+      "type": "control",
+      "unit": "°F"
+    },
+    "desiredCool": {
+      "building": "SampleCampus",
+      "name": "ZoneAirCoolingSetpoint",
+      "label": "Zone cooling setpoint",
+      "type": "control",
+      "unit": "°F"
+    },
+    "HVACMode": {
+      "building": "SampleCampus",
+      "name": "HVACMode",
+      "label": "HVAC mode",
+      "type": "control",
+      "unit": "mode"
+    },
+    "power": {
+      "building": "SampleCampus",
+      "name": "CircuitPower",
+      "label": "Circuit power",
+      "type": "sensor",
+      "unit": "W"
+    },
+    "voltage": {
+      "building": "SampleCampus",
+      "name": "CircuitVoltage",
+      "label": "Circuit voltage",
+      "type": "sensor",
+      "unit": "V"
+    },
+    "current": {
+      "building": "SampleCampus",
+      "name": "CircuitCurrent",
+      "label": "Circuit current",
+      "type": "sensor",
+      "unit": "A"
+    },
+    "power_factor": {
+      "building": "SampleCampus",
+      "name": "CircuitPowerFactor",
+      "label": "Circuit power factor",
+      "type": "sensor",
+      "unit": "[0-1]"
+    },
+    "occupancy": {
+      "building": "all",
+      "name": "Occupancy",
+      "label": "Occupancy",
+      "type": "occupancy",
+      "unit": "bool"
+    }
+  }
+}

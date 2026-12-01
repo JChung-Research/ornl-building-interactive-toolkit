@@ -5,7 +5,7 @@
       "host": "192.0.2.10",
       "port": 502,
       "circuits": [1, 2],
-      "rooms": {"1": "Room A", "2": "Room B"}
+      "rooms": {"1": "Room101", "2": "Room102"}
     }
   ]
 }

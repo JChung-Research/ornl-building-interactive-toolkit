@@ -1,0 +1,8 @@
+{
+    "inputs": {
+        "topic": "devices/SampleCampus/modbus/all"
+    },
+    "module": "app_agents.client",
+    "topic": "devices/SampleCampus/modbus/control",
+    "class": "ui_init"
+}

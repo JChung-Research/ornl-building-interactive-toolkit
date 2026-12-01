@@ -174,6 +174,136 @@ building unit:
             line width: 2
             marker size: 6
 
+  system 3:
+    campus*: SampleCampus
+    building*: SampleBuilding
+    system*: Room101
+    local timezone: US/Eastern
+    building type: Small office
+    operator: Operator A
+    image: /images/placeholder_room_2.png
+    description: A room with an ecobee thermostat and a circuit of the building's Modbus power meter.
+    zone point names*:
+        zoneaircoolingsetpoint: ZoneAirCoolingSetpoint
+        zoneairheatingsetpoint: ZoneAirHeatingSetpoint
+    default setpoints:
+        UnoccupiedHeatingSetPoint: 60
+        UnoccupiedCoolingSetPoint: 85
+        ZoneAirCoolingSetpoint: 75
+        ZoneAirHeatingSetpoint: 70
+    schedule:
+      monday:
+        start: 8:00
+        end: 17:00
+      tuesday:
+        start: 8:00
+        end: 17:00
+      wednesday:
+        start: 8:00
+        end: 17:00
+      thursday:
+        start: 8:00
+        end: 17:00
+      friday:
+        start: 8:00
+        end: 17:00
+      saturday: always_off
+      sunday: always_off
+    chart configs:
+      chart 1:
+        chart type: line
+        selected variables:
+          variable 1: ZoneAirHeatingSetpoint
+          variable 2: ZoneAirCoolingSetpoint
+          variable 3: ZoneAirTemperature
+        visualization setting:
+          variable 1:
+            color: red
+            line width: 2
+            line dash: dot
+          variable 2:
+            color: blue
+            line width: 2
+            line dash: dot
+          variable 3:
+            color: olive
+            line width: 2
+            line dash: solid
+      chart 2:
+        chart type: line
+        selected variables:
+          variable 1: CircuitPower
+        visualization setting:
+          variable 1:
+            color: orange
+            line width: 2
+            line dash: solid
+
+  system 4:
+    campus*: SampleCampus
+    building*: SampleBuilding
+    system*: Room102
+    local timezone: US/Eastern
+    building type: Small office
+    operator: Operator A
+    image: /images/placeholder_room_2.png
+    description: A room with an ecobee thermostat and a circuit of the building's Modbus power meter.
+    zone point names*:
+        zoneaircoolingsetpoint: ZoneAirCoolingSetpoint
+        zoneairheatingsetpoint: ZoneAirHeatingSetpoint
+    default setpoints:
+        UnoccupiedHeatingSetPoint: 60
+        UnoccupiedCoolingSetPoint: 85
+        ZoneAirCoolingSetpoint: 75
+        ZoneAirHeatingSetpoint: 70
+    schedule:
+      monday:
+        start: 8:00
+        end: 17:00
+      tuesday:
+        start: 8:00
+        end: 17:00
+      wednesday:
+        start: 8:00
+        end: 17:00
+      thursday:
+        start: 8:00
+        end: 17:00
+      friday:
+        start: 8:00
+        end: 17:00
+      saturday: always_off
+      sunday: always_off
+    chart configs:
+      chart 1:
+        chart type: line
+        selected variables:
+          variable 1: ZoneAirHeatingSetpoint
+          variable 2: ZoneAirCoolingSetpoint
+          variable 3: ZoneAirTemperature
+        visualization setting:
+          variable 1:
+            color: red
+            line width: 2
+            line dash: dot
+          variable 2:
+            color: blue
+            line width: 2
+            line dash: dot
+          variable 3:
+            color: olive
+            line width: 2
+            line dash: solid
+      chart 2:
+        chart type: line
+        selected variables:
+          variable 1: CircuitPower
+        visualization setting:
+          variable 1:
+            color: orange
+            line width: 2
+            line dash: solid
+
 web server:  
   config directory path: "./app"
   project name: skeleton
@@ -328,3 +458,49 @@ volttron:
           type: float
           units: W
           timezone: UTC
+    agent 3:
+      campus: SampleCampus
+      id: ecobee
+      class: ecobee_init
+      url: http://ecobee:5005
+      heartbeat period: 60
+      data point:
+        ZoneTemperature:
+          type: float
+          units: F
+          timezone: US/Eastern
+        desiredHeat:
+          type: float
+          units: F
+          timezone: US/Eastern
+        desiredCool:
+          type: float
+          units: F
+          timezone: US/Eastern
+        HVACMode:
+          type: string
+          units: None
+          timezone: US/Eastern
+    agent 4:
+      campus: SampleCampus
+      id: modbus
+      class: modbus_init
+      url: http://modbus:5008
+      heartbeat period: 60
+      data point:
+        power:
+          type: float
+          units: W
+          timezone: US/Eastern
+        voltage:
+          type: float
+          units: V
+          timezone: US/Eastern
+        current:
+          type: float
+          units: A
+          timezone: US/Eastern
+        power_factor:
+          type: float
+          units: None
+          timezone: US/Eastern
