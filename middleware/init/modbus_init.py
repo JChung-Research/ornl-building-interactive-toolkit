@@ -42,7 +42,8 @@ def preprocessing(payload: Dict, data_point: Dict) -> Tuple[Dict, Dict]:
 
     temp1, temp2 = {}, {}
     for key, room_data in input_data.items():
-        key = key.split()[1]
+        parts = key.split()
+        key = parts[1] if len(parts) > 1 else key
         temp1.setdefault(key, {})
         temp2.setdefault(key, {})
         

@@ -1025,6 +1025,12 @@ class building_control(Resource):
 
 
             if first_key in ['egauge', 'modbus']: # Only update global environmental data and skip updating global control data
+                if first_key == 'modbus':  # store the power-meter readings for the dashboard
+                    try:
+                        meter_systems = [key for key, values in system_data.items() if values]
+                        if meter_systems: _write_influx_for_systems(meter_systems, ts)
+                    except Exception as e:
+                        print(f"[WARN] Influx logging of meter readings skipped due to error: {e}")
                 updated_u = {} ; system_data = {}
             elif first_key in ['ecobee', 'schneider']:
                 updated_u = {key: u.get(f"manager.{key}") for key in system_data.keys() if f"manager.{key}" in u_frontend_updated} or None
