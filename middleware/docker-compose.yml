@@ -8,6 +8,7 @@ services:
     image: influxdb:1.8
     restart: unless-stopped
     environment:
+      INFLUXDB_DB: bestest_air
       INFLUXDB_ADMIN_USER: admin
       INFLUXDB_ADMIN_PASSWORD: admin
     volumes:
