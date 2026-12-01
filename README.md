@@ -55,7 +55,7 @@ orbit/
 ├── middleware/               VOLTTRON platform, agents, server UI
 ├── device-servers/           Device drivers (ecobee, eGauge, Schneider, Modbus)
 ├── configuration-converter/  Unified YAML / Brick Schema → per-building configs
-├── example-config-files/     Sample converter inputs and generated configs
+├── examples/config-files/     Sample converter inputs and generated configs
 └── examples/boptest/         BOPTEST example: configuration, configure + check helpers
 ```
 

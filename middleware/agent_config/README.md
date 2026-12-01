@@ -11,7 +11,7 @@ Generate them with the [configuration converter](../../configuration-converter/)
 The default scripts in `../scripts/` (`upgrade_interface`, `upgrade_rec`) expect files named
 `interface_config` and `recv_config` here.
 
-Examples: [`example-config-files/volttron/config/`](../../example-config-files/volttron/config/).
+Examples: [`examples/config-files/volttron/config/`](../../examples/config-files/volttron/config/).
 
 The middleware image copies this folder into the container at build time
 (`COPY agent_config ...` in [`../Dockerfile`](../Dockerfile)).

@@ -12,4 +12,4 @@ Place here the files that `web-app/.env` points to:
 
 - `SETUP_FILES` — building unit configs (`config_<campus>-<building>-<system>.config`), generated
   by the [configuration converter](../../configuration-converter/).
-  Examples: [`example-config-files/unit/`](../../example-config-files/unit/).
+  Examples: [`examples/config-files/unit/`](../../examples/config-files/unit/).
