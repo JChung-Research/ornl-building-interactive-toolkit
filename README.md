@@ -76,6 +76,22 @@ Instead of passing `--env-file`, you can set `COMPOSE_ENV_FILES=web-app/.env` on
 
 > Each component can also be built and run independently from its own folder.
 
+## Use ORBIT with your building
+
+This release supports ecobee thermostats and a Modbus power meter. The sample `SampleCampus` / `SampleBuilding` with `Room101` and `Room102` in [`examples/config-files/example_YAML-config.yml`](examples/config-files/example_YAML-config.yml) shows the setup.
+
+1. **Copy and edit the sample YAML.** Keep a `building unit` system per room, and the two entries under `volttron` → `agent info`: `ecobee_init` at `http://ecobee:5005` and `modbus_init` at `http://modbus:5008`, both with the same `campus`.
+2. **Fill in your devices.**
+   - ecobee: `client_id` and `client_secret` in `get_credential()` of `device-servers/ecobee.py`, and `activate_get_point` / `activate_set_point` in `device-servers/server_ecobee_thermostat.py`. Both flags are `False` in the release, so the server answers with an empty reading.
+   - Room map: copy `middleware/init/room_id.example.csv` to `room_id.csv` (ignored by git), with each thermostat's ecobee id and its room name.
+   - Power meter: copy `device-servers/modbus_meters.example.json` to `modbus_meters.json` (ignored by git), set the meter's address, circuits and rooms, and mount it into the `modbus` service ([`device-servers/README.md`](device-servers/README.md)).
+3. **Run the converter** on your YAML ([`configuration-converter/README.md`](configuration-converter/README.md)), place its outputs where [`examples/boptest/configure.sh`](examples/boptest/configure.sh) places them for BOPTEST, and set `SETUP_FILES` in `web-app/.env` to your unit configs.
+4. **Select the sample mapping.** In `middleware/docker-compose.yml`, add to the `ui` service's `environment`: `DATA_MAPPING_FILE: /app/ui_config/data_mapping_sample.json` and `DEFAULT_BUILDING: <your campus>`.
+5. **Start with the device servers:** `COMPOSE_PROFILES=devices docker compose --env-file web-app/.env up -d --build`.
+
+- **One kind of building per deployment:** BOPTEST or a real building, not both together. The two mappings use the same variable names for different points.
+- **What was checked:** the sample's converter outputs, both device servers starting and failing cleanly without devices or credentials, and the UI gateway storing the readings of a power-meter post. No real ecobee thermostat or Modbus meter was reached.
+
 ## Provenance / Attribution
 
 This project is **derived from PNNL's [`volttron-pnnl-aems`](https://github.com/VOLTTRON/volttron-pnnl-aems)**, licensed under **Apache-2.0**,
