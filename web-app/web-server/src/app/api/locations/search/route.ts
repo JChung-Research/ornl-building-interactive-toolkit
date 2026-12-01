@@ -41,9 +41,9 @@ const handleRequest = async (req: NextRequest) => {
       method: "get",
       url: url,
       headers: {
-        // OSM Nominatim usage policy requires an identifying User-Agent.
-        // Update the contact below to a valid address for your deployment.
-        "User-Agent": "ORBIT/1.0 (ORNL; contact: chungj2@ornl.gov)",
+        // OSM Nominatim's usage policy requires an identifying User-Agent.
+        // A deployment may add its own contact, e.g. "ORBIT/1.0 (ORNL; contact: you@example.org)".
+        "User-Agent": "ORBIT/1.0 (ORNL)",
       },
     })
       .then(({ data }) => {
