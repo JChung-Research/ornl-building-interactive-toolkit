@@ -13,8 +13,8 @@ and serves its readings/controls over HTTP. The `InterfaceAgent`
 
 | Service | Port | Driver | Device |
 |---------|------|--------|--------|
-| `ecobee` | 5005 | `server_ecobee.py` | ecobee thermostat |
-| `modbus` | 5008 | `server_modbus.py` | power meter (Modbus) |
+| `ecobee` | 5005 | `server_ecobee_thermostat.py` | ecobee thermostats |
+| `modbus` | 5008 | `server_modbus_power_meter.py` | power meter (Modbus) |
 
 ## Run
 

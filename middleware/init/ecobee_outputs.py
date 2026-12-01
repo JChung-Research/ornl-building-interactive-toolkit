@@ -1,7 +1,7 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
-# Reference only, not imported: message formats of device-servers/server_ecobee.py, with placeholder identifiers.
+# Reference only, not imported: message formats of device-servers/server_ecobee_thermostat.py, with placeholder identifiers.
 
 # /get_point
 """

@@ -14,8 +14,8 @@ RUN pip install --no-cache-dir \
     flask flask-restful requests
 
 WORKDIR /app
-COPY server_ecobee.py ecobee.py /app/
+COPY server_ecobee_thermostat.py ecobee.py /app/
 
 # RUN pip install --no-cache-dir flask flask-restful requests
 EXPOSE 5005
-CMD ["python", "/app/server_ecobee.py"]
+CMD ["python", "/app/server_ecobee_thermostat.py"]
