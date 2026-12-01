@@ -304,7 +304,7 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
 
 **What you should see.** The menu is *Home | Overview | Dashboard | Account | Log | Info*.
 
-- **Home** shows a short description of this release.
+- **Home** shows only the header.
 - **Overview** shows the two BOPTEST buildings:
   - as tiles (Layout → *Grid tile*) or as a sortable, filterable list (Layout → *List*);
   - each tile shows BOPTEST's schematic of the test case;
