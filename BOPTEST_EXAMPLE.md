@@ -9,25 +9,25 @@ This guide test-deploys the whole ORBIT system with two BOPTEST test cases. BOPT
 
 You only need **Docker**: Python, Node.js and the build tools all run inside containers.
 
-**How this guide was tested.**
-- **Windows 11 (amd64), Docker 29.9.2, Compose v5.6.1:** the whole guide was followed on a fresh clone, using only this guide. The check (step 7) passed 6/6 three times: on the first start, after `down -v` and a rebuild without cache, and after 77 min of running.
-- **macOS (Apple Silicon), Docker 29.9.3, Compose v5.7.0:** steps 3, 4 and 8, and the configuration and middleware build in step 5, were also run.
+**Tested on:**
+- Windows 11 (amd64), Docker 29.9.2, Compose v5.6.1: the whole guide, on a fresh clone;
+- macOS (Apple Silicon), Docker 29.9.3, Compose v5.7.0: steps 3, 4 and 8, and the configuration and middleware build in step 5.
 
-**Time needed.** Measured on the Windows test machine, with Docker's base images already downloaded. The total is that of a rebuild without Docker's cache.
+**Time needed.** Measured on the Windows test machine with option A (a local BOPTEST), with Docker's base images already downloaded:
 
 | Phase | Time |
 |---|---|
 | Step 3, `configure` | 4 s |
-| Step 4, UI build | about 2.5 min (142–161 s). Unchanged sources come from Docker's cache in about a second. |
-| Step 5, `docker compose build` | about 4.5 min without Docker's cache (273 s); about 3 min with it (172 s) |
-| Step 5, `docker compose up -d` | 14 s |
-| First data from BOPTEST | about 70 s after `up` (69 s) when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
-| Step 7, the check | about 70 s once data flow (68 s in our test run, 5 s heartbeat). With the 30 s heartbeat and right after a first start, it took 248 s. After the scenario's end it takes about 16 min and reports 4/6 (968 s in our test run; step 7). |
-| **Steps 3–7 in total** | **about 11–12 min** (681 s = 4 + 142 + 273 + 14 + 248 s) |
+| Step 4, UI build | about 2.5 min. Unchanged sources come from Docker's cache in about a second. |
+| Step 5, `docker compose build` | about 4.5 min without Docker's cache; about 3 min with it |
+| Step 5, `docker compose up -d` | about 15 s |
+| First data from BOPTEST | about 70 s after `up` when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
+| Step 7, the check | about 70 s once data flow. After the scenario's end it takes about 16 min and reports 4/6 (step 7). |
+| **Steps 3–7 in total** | **about 11–12 min** |
 | Charts with a whole occupied period | Hydronic after about 17 min of running, Air after about 41 min (see [Time stamps and dates](#time-stamps-and-dates)) |
-| The whole 14-day scenario | about 5.6 h (5 h 36 min in our test run) |
+| The whole 14-day scenario | about 5.6 h |
 
-The first download of the base images, and of BOPTEST with option A, adds to this, depending on your network. The times were measured with option A (a local BOPTEST).
+The first download of the base images, and of BOPTEST with option A, adds to this, depending on your network.
 
 ---
 
@@ -38,7 +38,7 @@ The first download of the base images, and of BOPTEST with option A, adds to thi
 | Docker Engine or Docker Desktop | with BuildKit (the default since Docker 23) | Tested with 29.9.2 and 29.9.3. |
 | Docker Compose | v2.20 or later | The `include:` directive needs 2.20. Check with `docker compose version`. Tested with v5.6.1 and v5.7.0. |
 | git | any | Clone with git, so that the repository's `.gitattributes` keeps the scripts that run in Linux containers with LF line endings, also on Windows. |
-| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 120 MB after a whole 14-day run (119 MB in our test run; the size changes as InfluxDB compacts its files: one run's folder read 139 MB at one moment and 105.5 MB 55 min later, with the same data), almost all InfluxDB's fixed overhead and its own `_internal` database. ORBIT's own readings for the 14 days are about 0.2 MB. |
+| Disk | at least 30 GB free | ORBIT images about 7.6 GB; BOPTEST images about 7.2 GB (option A only); Docker's build cache, which can grow to 20 GB or more; InfluxDB data, about 120 MB after a whole 14-day run (the size changes as InfluxDB compacts its files), almost all InfluxDB's fixed overhead and its own `_internal` database. ORBIT's own readings for the 14 days are about 0.2 MB. |
 | Memory | 8 GB or more for Docker | The web-server and client builds are the largest consumers. |
 | Network | internet access during the first build | npm, PyPI, Docker Hub and GitHub |
 
@@ -285,11 +285,10 @@ Measured in our test run: 7.9, 16.9, 31.9 and 40.9 min after the scenario's firs
   - The agents that receive the readings start before the ones that send them, so a room's first reading (00:05) is stored.
   - ORBIT's middleware answers only after that first reading. So the first step, 00:00–00:05, runs on BOPTEST's baseline control, and the first stored reading shows BOPTEST's baseline values, for example, in Air, a supply air temperature setpoint of 69.8 °F and a fan speed of 0.
   - From the second step on, BOPTEST runs with ORBIT's commands.
-  - In an earlier test run, before this start order, the readings of 00:05 to 00:15 were lost, and the first four steps ran on the baseline.
-  - In our test run, with this start order, the first stored reading was at 00:05 in both rooms, and only one step ran on the baseline: in BOPTEST's own record (`/results`) ORBIT's overrides are active (`_activate` = 1) from the second step on.
-- **The scenario ends after 14 simulated days,** after about 5.6 h of running (5 h 36 min in our test run).
+  - In our test run the first stored reading was at 00:05 in both rooms, and in BOPTEST's own record (`/results`) ORBIT's overrides are active (`_activate` = 1) from the second step on.
+- **The scenario ends after 14 simulated days,** after about 5.6 h of running.
   - The Interface agents then stop stepping and release their BOPTEST tests (`PUT /stop`), so BOPTEST's workers are free again. In our test (local BOPTEST), both calls were answered with 200, and both tests were released within a second.
-  - If the call fails, the agent logs a WARNING (this branch was checked with a stubbed BOPTEST only), and BOPTEST frees the worker itself after 15 min without requests, which is what freed the workers in our test run.
+  - If the call fails, the agent logs a WARNING (this branch was checked with a stubbed BOPTEST only), and BOPTEST frees the worker itself after 15 min without requests.
   - Nothing more is written, because the agents publish nothing after the end. In our test run (local BOPTEST) the agents made no step after BOPTEST's end message, and neither database held a row from 2020 on. The UI gateway also stores nothing for a system whose post carries no values; that is a second line of defence, which the run did not need.
   - The charts keep the 14 days.
   - The check (step 7) no longer passes after the end. No new reading can come back, so each round trip waits about 8 min for one. The check then reports 4/6 after about 16 min (968 s in our test run); it has not hung.
@@ -381,12 +380,10 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
   - **Hours shown.** It shows the hours 6 to 20 of the selected time zone only, so the occupied hours 8–17 show properly only with UTC selected.
   - **When it fills.** In our runs it stayed empty with only 2–3 simulated hours of data, which all lie before 06:00, and filled with about a day of data.
   - **Occupied boxes** appear only from Monday 08:00, after about 32 min of running, because Air's first day is a Sunday.
-- **Chart dates.**
-  - Your charts show BOPTEST's scenario dates in 2019, and the two rooms are on different dates.
-  - A whole occupied period is in the data after about 17 min of running for Hydronic, and after about 41 min for Air.
-  - **Where the daily humps come from.** They come from BOPTEST's own lights and plug loads, on from 08:00 to 18:00 every day (lights about 57 → 565 W, plugs about 26 → 259 W), and from the sun, not from the setpoints.
-    - In Air, cooling runs in the afternoons, when the room rises above the 74 °F supply air. Heating runs at night and in the morning, mirroring the room temperature.
-    - In Hydronic, the CO₂ shows BOPTEST's occupants at home at night and at weekends.
+- **A whole occupied period** is in the data after about 17 min of running for Hydronic, and after about 41 min for Air.
+- **Where the daily humps come from.** They come from BOPTEST's own lights and plug loads, on from 08:00 to 18:00 every day (lights about 57 → 565 W, plugs about 26 → 259 W), and from the sun, not from the setpoints.
+  - In Air, cooling runs in the afternoons, when the room rises above the 74 °F supply air. Heating runs at night and in the morning, mirroring the room temperature.
+  - In Hydronic, the CO₂ shows BOPTEST's occupants at home at night and at weekends.
 
 ## 7. Run the automatic check
 
@@ -420,7 +417,7 @@ docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run -
   Here *restored to 74.0 °F* means only that the gateway accepted the write-back; after the end no reading can confirm it.
 - **Waiting limit.** The check waits up to 15 min for data. If BOPTEST's workers are still busy (step 5), wait until the gateway log shows `Writing..` lines before you start it, or set `WAIT_MINUTES=30`.
 
-**Output of a test run.** This is from a Windows test run with BOPTEST on port 8040. The check ran last, after 50 min of running with the defaults only.
+**Output of a test run.** From a Windows test run with BOPTEST on port 8040, after 50 min of running with the defaults only.
 - The latest values are the configured ones: Air `SupplyAirSetpoint=74.00` and `SupplyFanSpeed=0.90`, Hydronic `SupplyHeaterSetpoint=74.00` and `ControlStagePump=1.00`.
 - The zone setpoints are the unoccupied 62/84 °F, because both rooms were at night in simulated time.
 
@@ -450,18 +447,18 @@ This case needs only the converter. Run it in a scratch folder outside the clone
 **bash or zsh:**
 
 ```bash
-mkdir -p /tmp/orbit-case2
-cp configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml /tmp/orbit-case2/
-curl -fsSL -o /tmp/orbit-case2/bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
-shasum -a 256 /tmp/orbit-case2/bldg27.ttl        # or: sha256sum
-docker run --rm -v "$PWD/configuration-converter:/converter:ro" -v /tmp/orbit-case2:/work -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
-diff -r /tmp/orbit-case2/unit configuration-converter/quickstart/brick_bldg27/unit && echo identical
+mkdir -p /tmp/orbit-brick
+cp configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml /tmp/orbit-brick/
+curl -fsSL -o /tmp/orbit-brick/bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
+shasum -a 256 /tmp/orbit-brick/bldg27.ttl        # or: sha256sum
+docker run --rm -v "$PWD/configuration-converter:/converter:ro" -v /tmp/orbit-brick:/work -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
+diff -r /tmp/orbit-brick/unit configuration-converter/quickstart/brick_bldg27/unit && echo identical
 ```
 
 **Windows PowerShell:**
 
 ```powershell
-$work = "$env:TEMP\orbit-case2"
+$work = "$env:TEMP\orbit-brick"
 New-Item -ItemType Directory -Force $work | Out-Null
 Copy-Item configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml $work
 curl.exe -fsSL -o "$work\bldg27.ttl" https://brickschema.org/ttl/mortar/bldg27.ttl

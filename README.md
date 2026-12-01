@@ -10,26 +10,17 @@ at **Oak Ridge National Laboratory**, ORBIT provides:
 - a configuration-driven **web application** for real-time monitoring, time-series visualization, and supervisory control; and
 - **automated configuration** — a unified YAML (and Brick Schema) converter that generates each building's config files from a single semantic building model,
 
-all containerized with Docker Compose for reproducible deployment.
+all containerized with Docker Compose for consistent deployment.
 
 ## v0.0.1: web interface, BOPTEST example deployment and fixes
 
-Release **v0.0.1** comes with two examples:
+Release **v0.0.1** adds to v0.1.0:
+- **A web interface.** The Overview page is a grid and list of the building units, and the Dashboard has its campus tabs back. The menu is *Home | Overview | Dashboard | Account | Log | Info*, without the Units and ILC pages.
+- **A BOPTEST example deployment.** Two BOPTEST test cases, BESTEST Air and BESTEST Hydronic, run through the whole system: BOPTEST, the middleware and the web app. [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md) shows how to test-deploy it, with a pass/fail check, `examples/boptest/check_boptest.py`.
+- **A Brick example.** The configuration converter on the Brick model `bldg27`, compared byte for byte with the committed output ([`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), step 8).
+- **Fixes** needed to run the stack from a fresh clone: container env files, the UI build, the middleware image, a port clash, the BOPTEST URL and the point mapping.
 
-| Example | Environment | Guide |
-|---|---|---|
-| BOPTEST | BOPTEST BESTEST Air and BESTEST Hydronic, with a local BOPTEST | [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), steps 1–7 |
-| Brick | Brick model `bldg27` and the configuration converter | [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), step 8 |
-
-**How it differs from v0.1.0:**
-- **The November 2025 web interface.**
-  - The Overview page is the November 2025 grid and list.
-  - The Dashboard is the design also published in v0.1.0.
-  - The menu is that of November 2025, without the Units and ILC pages.
-- **BOPTEST cases only.** It ships configuration for the two BOPTEST test cases and the Brick example only. Field-site configuration and measured data from an occupied building are not included.
-- **Fixes.** It includes the fixes needed to run the stack from a fresh clone: container env files, the UI build, the middleware image, port clash, BOPTEST URL and point mapping. It also adds a pass/fail checker, `examples/boptest/check_boptest.py`.
-
-v0.0.1 puts the November 2025 interface on the cleaned v0.1.0 backend. v0.1.0 remains the latest general release.
+It ships configuration for these examples only; no field-site configuration or measured data. v0.1.0 remains the latest general release.
 
 ## Architecture
 
@@ -47,6 +38,7 @@ v0.0.1 puts the November 2025 interface on the cleaned v0.1.0 backend. v0.1.0 re
 ```
 orbit/
 ├── docker-compose.yml       Top-level stack — `include`s the components below
+├── BOPTEST_EXAMPLE.md       Guide: test-deploy the whole system with BOPTEST
 ├── web-app/                 Web application
 │   ├── web-server/             Next.js backend + API
 │   ├── web-client/             React operator UI
@@ -55,8 +47,9 @@ orbit/
 ├── middleware/               VOLTTRON platform, agents, server UI
 ├── device-servers/           Device drivers (ecobee, eGauge, Schneider, Modbus)
 ├── configuration-converter/  Unified YAML / Brick Schema → per-building configs
-├── examples/config-files/     Sample converter inputs and generated configs
-└── examples/boptest/         BOPTEST example: configuration, configure + check helpers
+└── examples/
+    ├── boptest/                BOPTEST example: configuration, configure + check helpers
+    └── config-files/           Sample converter inputs and generated configs
 ```
 
 ## Getting started
