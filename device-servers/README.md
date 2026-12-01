@@ -1,6 +1,6 @@
 # ORBIT — Device Servers
 
-Lightweight HTTP/BACnet/Modbus device drivers that expose building equipment (thermostats, energy meters) as simple REST endpoints for the agents
+Lightweight HTTP/Modbus device drivers that expose building equipment (thermostats, power meters) as simple REST endpoints for the agents
 to poll. Part of the **ORBIT** platform — see the [root README](../README.md)
 for the overall architecture.
 
@@ -14,9 +14,7 @@ and serves its readings/controls over HTTP. The `InterfaceAgent`
 | Service | Port | Driver | Device |
 |---------|------|--------|--------|
 | `ecobee` | 5005 | `server_ecobee.py` | ecobee thermostat |
-| `egauge` | 5006 | `server_egauge.py` | eGauge energy meter (BACnet/IP) |
-| `schneider` | 5004 | `server_schneider.py` | Schneider thermostat (BACnet/IP) |
-| `modbus` | 5008 | `server_modbus.py` | Schneider energy meter (Modbus) |
+| `modbus` | 5008 | `server_modbus.py` | power meter (Modbus) |
 
 ## Run
 
@@ -28,10 +26,7 @@ the agents that poll them):
 docker compose up -d            # from the repo root
 ```
 
-Each `Dockerfile.<driver>` builds its service (`orbit-ecobee`, `orbit-egauge`,
-`orbit-schneider`, `orbit-modbus`). Topic/device mappings are mounted from the `*_topic.csv` /
-`*_device.csv` files; device addresses are set via the `DEVICE_ADDRESS` env in
-`docker-compose.yml`.
+Each `Dockerfile.<driver>` builds its service (`orbit-ecobee`, `orbit-modbus`).
 
 ## Provenance
 

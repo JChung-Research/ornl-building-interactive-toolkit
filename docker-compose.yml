@@ -6,7 +6,7 @@
 # `include` merges the component Compose files into ONE project sharing ONE
 # default network, so service-name DNS works across them -- e.g. the volttron
 # (middleware) containers reach the device servers by name
-# at http://ecobee:5005, http://egauge:5006, http://schneider:5004. Each included
+# at http://ecobee:5005 and http://modbus:5008. Each included
 # file keeps its own directory as the base for relative build contexts/volumes.
 #
 # Requires Docker Compose v2.20+ (the `include` directive).

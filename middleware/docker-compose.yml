@@ -43,7 +43,7 @@ services:
       - "5100"                   # agents -> gateway (internal)
       - "8443"                   # web server -> gateway; not published, so no clash with APP_PORT
 
-  # Device servers (ecobee, eGauge, Schneider, modbus) now live in
+  # Device servers (ecobee, modbus) now live in
   # ../device-servers/docker-compose.yml and are merged in via the root
   # docker-compose.yml, so they share this project's network -- volttron
   # still reaches them by name (http://ecobee:5005, etc.).

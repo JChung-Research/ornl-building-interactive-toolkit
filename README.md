@@ -6,7 +6,7 @@ buildings (SMCBs)** — the segment that makes up the large majority of U.S. com
 Built on PNNL's **VOLTTRON™** middleware and AEMS framework and substantially extended
 at **Oak Ridge National Laboratory**, ORBIT provides:
 
-- **Vendor-agnostic device integration** over the open **BACnet** and **Modbus** protocols — no proprietary lock-in;
+- **Vendor-agnostic device integration** over open protocols such as **Modbus** — no proprietary lock-in;
 - a configuration-driven **web application** for real-time monitoring, time-series visualization, and supervisory control; and
 - **automated configuration** — a unified YAML (and Brick Schema) converter that generates each building's config files from a single semantic building model,
 
@@ -30,7 +30,7 @@ It ships configuration for these examples only; no field-site configuration or m
 | ↳ Web server | [`web-app/web-server/`](web-app/web-server/) | Next.js, Prisma, GraphQL, Docker | Server, database, GraphQL API |
 | ↳ Web client | [`web-app/web-client/`](web-app/web-client/) | React, Docker | Operator UI |
 | Middleware | [`middleware/`](middleware/) | VOLTTRON, Docker | Platform, agents, server UI |
-| Device servers | [`device-servers/`](device-servers/) | Python, Docker | Device drivers (ecobee, eGauge, Schneider, Modbus) |
+| Device servers | [`device-servers/`](device-servers/) | Python, Docker | Device drivers (ecobee thermostats, Modbus power meter) |
 | Configuration converter | [`configuration-converter/`](configuration-converter/) | Python | Unified YAML / Brick Schema → per-building config files |
 
 ## Repository layout
@@ -45,7 +45,7 @@ orbit/
 │   ├── docker/                 Compose orchestration (proxy, certs, db…)
 │   └── configs/                Building unit configs (written by `configure`)
 ├── middleware/               VOLTTRON platform, agents, server UI
-├── device-servers/           Device drivers (ecobee, eGauge, Schneider, Modbus)
+├── device-servers/           Device drivers (ecobee thermostats, Modbus power meter)
 ├── configuration-converter/  Unified YAML / Brick Schema → per-building configs
 └── examples/
     ├── boptest/                BOPTEST example: configuration, configure + check helpers
@@ -89,7 +89,7 @@ In accordance with Apache-2.0 §4, the original Battelle copyright and notices a
 ORNL's contributions on top of the upstream AEMS web application include:
 
 - **Operator web client** with configuration-driven dashboards and customizable real-time data visualization ([`web-app/web-client/`](web-app/web-client/));
-- **Device servers** exposing ecobee, eGauge, Schneider, and Modbus equipment over REST / BACnet / Modbus ([`device-servers/`](device-servers/));
+- **Device servers** exposing ecobee thermostats and Modbus power meters over REST / Modbus ([`device-servers/`](device-servers/));
 - **Configuration converter** — a single YAML (or Brick Schema) specification that generates every building's config files, replacing manual multi-file setup ([`configuration-converter/`](configuration-converter/));
 - **Top-level Docker Compose orchestration** that runs the whole stack as one project on a shared network.
 

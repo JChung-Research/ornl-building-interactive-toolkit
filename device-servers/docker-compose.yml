@@ -1,7 +1,7 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
-# Device-server stack: ecobee thermostat, eGauge meter, Schneider meter (+ modbus).
+# Device-server stack: ecobee thermostats and a Modbus power meter.
 #
 # These services are normally launched together with the rest of the platform
 # via the repository-root docker-compose.yml (which `include`s this file), so
@@ -31,38 +31,3 @@ services:
     restart: unless-stopped
     expose:
       - "5008"                  # internal-only
-
-  egauge:
-    profiles: ["devices"]
-    build:
-      context: .
-      dockerfile: Dockerfile.egauge
-    image: orbit-egauge:latest
-    restart: unless-stopped
-    ports:
-      - "5006:5006"
-      # - "47808:47808/udp"
-    volumes:
-      - ./egauge_topic.csv:/app/egauge_topic.csv:ro
-    environment:
-      - LOCAL_ADDRESS=0.0.0.0:47809
-      - DEVICE_ADDRESS=0.0.0.0:47808
-
-  schneider:
-    profiles: ["devices"]
-    build:
-      context: .
-      dockerfile: Dockerfile.schneider
-    image: orbit-schneider:latest
-    restart: unless-stopped
-    # expose:
-    #   - "5004"
-    ports:
-      - "47808:47808/udp"
-      - "5004:5004"
-    volumes:
-      - ./schneider_topic.csv:/app/schneider_topic.csv:ro
-      - ./schneider_device.csv:/app/schneider_device.csv:ro
-    environment:
-      - LOCAL_ADDRESS=0.0.0.0:47808
-      - DEVICE_ADDRESS=0.0.0.0:47808

@@ -20,7 +20,7 @@ For each device or data source, an **Interface/Recv agent pair** does the work:
 - **Controllers** ([`init/`](init/)): per-source modules that the agents load by name from their config (`"module": "app_agents.client"`, `"class": "<module>"`):
   - `control_init` for BOPTEST: ORBIT's own client for BOPTEST's web API. It is the only BOPTEST path, and the repository contains no BOPTEST code;
   - `weather_init` for the WeatherAgent;
-  - `ecobee_init`, `modbus_init`, `schneider_init` and `egauge_init` for the device servers;
+  - `ecobee_init` and `modbus_init` for the device servers;
   - `ui_init`, the RecvAgent → UI-gateway callback.
 - **UI gateway** ([`init/ui_gateway.py`](init/ui_gateway.py)): a Flask server.
   - Port 5100 serves the agents: `/set_point` and `/get_point`.
@@ -129,7 +129,7 @@ The gateway serves plain HTTP on both ports. `entrypoint.ui.sh` still creates a 
 ## Real buildings (device servers)
 
 The device-server containers are in [`../device-servers/`](../device-servers/), behind the Compose profile `devices`. Start them with `COMPOSE_PROFILES=devices`.
-- **Agent configs:** use the corresponding controller classes (`ecobee_init`, `modbus_init`, `schneider_init`, `egauge_init`).
+- **Agent configs:** use the corresponding controller classes (`ecobee_init`, `modbus_init`).
 - **Room map:** the ecobee controller reads its room-name map from the CSV named by `ECOBEE_ROOM_ID_MAP`. Site-specific maps are not shipped.
 - **Room filter:** `ECOBEE_SELECTED_ROOMS` (comma-separated room names from that CSV) limits the rooms that are read and controlled. Unset, every room in the map is used.
 - **Passing the variables:** both are read inside the VOLTTRON agents. Add them to the `middleware` service's `environment:` when you use them.
