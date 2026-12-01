@@ -1,5 +1,4 @@
-# LF in every checkout, Windows included: a CRLF shell script fails in a container ("set: Illegal option -"),
-# and the configs below are rewritten by `configure` or compared byte for byte (BOPTEST_EXAMPLE.md step 8).
+# LF on every checkout, Windows included: the scripts run in Linux containers, and the configs below are regenerated and compared byte for byte.
 *.sh                                              text eol=lf
 middleware/scripts/upgrade_*                      text eol=lf
 middleware/middleware_config/config               text eol=lf
