@@ -1,3 +1,6 @@
+// Modifications Copyright 2026 UT-Battelle, LLC
+// SPDX-License-Identifier: Apache-2.0
+
 import { generateActions, generateSelectors, generateTypes } from "../util";
 
 export const key = "locations";
@@ -68,32 +71,3 @@ export const [
   ,
   selectDeleteLocationRequest,
 ] = generateSelectors(DELETE_LOCATION);
-
-// read locations search
-export const READ_LOCATIONS_SEARCH = generateTypes(key, "search");
-export const [
-  readLocationsSearch,
-  readLocationsSearchSuccess,
-  readLocationsSearchError,
-  readLocationsSearchBusy,
-  readLocationsSearchPoll,
-] = generateActions(READ_LOCATIONS_SEARCH);
-export const [
-  selectLocationsSearch,
-  selectLocationsSearchError,
-  selectLocationsSearchBusy,
-  selectLocationsSearchPoll,
-  selectLocationsSearchRequest,
-] = generateSelectors(READ_LOCATIONS_SEARCH);
-
-// query locations search
-export const QUERY_LOCATIONS_SEARCH = generateTypes(key, "query");
-export const [queryLocationsSearch, queryLocationsSearchSuccess, queryLocationsSearchError, queryLocationsSearchBusy] =
-  generateActions(QUERY_LOCATIONS_SEARCH);
-export const [
-  selectQueryLocationsSearch,
-  selectQueryLocationsSearchError,
-  selectQueryLocationsSearchBusy,
-  ,
-  selectQueryLocationsSearchRequest,
-] = generateSelectors(QUERY_LOCATIONS_SEARCH);

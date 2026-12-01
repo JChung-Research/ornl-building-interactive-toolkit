@@ -1,3 +1,6 @@
+// Modifications Copyright 2026 UT-Battelle, LLC
+// SPDX-License-Identifier: Apache-2.0
+
 import { BusyAuto, BusyUser } from "controllers/busy/action";
 import { DeepPartial } from "../../utils/types";
 
@@ -41,10 +44,3 @@ export function selectUpdateLocation(state: any): ILocation | undefined;
 
 export function deleteLocation(payload: number): void;
 export function selectDeleteLocation(state: any): ILocation | undefined;
-
-export function readLocationsSearch(): void;
-export function selectLocationsSearch(state: any): { autoComplete: boolean; addressSearch: boolean } | undefined;
-
-export function queryLocationsSearch(payload: { search?: string; auto?: boolean }): void;
-export function selectQueryLocationsSearch(state: any): (any & {})[] | undefined;
-export function selectQueryLocationsSearchBusy(state: any): boolean | { type: BusyAuto | BusyUser } | undefined;

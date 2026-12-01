@@ -1,3 +1,6 @@
+// Modifications Copyright 2026 UT-Battelle, LLC
+// SPDX-License-Identifier: Apache-2.0
+
 import { BUSY_AUTO, BUSY_GLOBAL, BUSY_USER } from "../busy/action";
 import {
   CREATE_LOCATION,
@@ -31,10 +34,8 @@ import { call, delay, put, select, takeEvery, takeLatest } from "redux-saga/effe
 import {
   createLocation,
   deleteLocation,
-  queryLocationsSearch,
   readLocation,
   readLocations,
-  readLocationsSearch,
   updateLocation,
 } from "./api";
 
@@ -43,14 +44,6 @@ import { filter } from "../../utils/async";
 import { logError } from "../../utils/utils";
 import { merge } from "lodash";
 import moment from "moment";
-import { queryLocationsSearchBusy } from "./action";
-import { queryLocationsSearchError } from "./action";
-import { queryLocationsSearchSuccess } from "./action";
-import { readLocationsSearchBusy } from "./action";
-import { readLocationsSearchError } from "./action";
-import { readLocationsSearchSuccess } from "./action";
-import { READ_LOCATIONS_SEARCH } from "./action";
-import { QUERY_LOCATIONS_SEARCH } from "./action";
 
 const { REQUEST } = ActionTypes;
 
@@ -196,37 +189,6 @@ export function* deleteLocationSaga(action) {
   }
 }
 
-export function* queryLocationsSearchSaga(action) {
-  const { search, auto } = action.payload ? action.payload : {};
-  try {
-    yield delay(parseInt(process.env.REACT_APP_DEBOUNCE));
-    yield put(queryLocationsSearchBusy(auto ? BUSY_AUTO : BUSY_USER));
-    yield put(queryLocationsSearchError());
-    const response = yield call(queryLocationsSearch, search);
-    yield put(queryLocationsSearchSuccess(response));
-  } catch (error) {
-    logError(error);
-    yield put(queryLocationsSearchError(error.message));
-  } finally {
-    yield put(queryLocationsSearchBusy(false));
-  }
-}
-
-export function* readLocationsSearchSaga(action) {
-  const body = action.payload;
-  try {
-    yield put(readLocationsSearchBusy(true));
-    yield put(readLocationsSearchError());
-    const response = yield call(readLocationsSearch, body);
-    yield put(readLocationsSearchSuccess(response));
-  } catch (error) {
-    logError(error);
-    yield put(readLocationsSearchError(error.message));
-  } finally {
-    yield put(readLocationsSearchBusy(false));
-  }
-}
-
 export default function* locationsSaga() {
   yield takeLatest(READ_LOCATIONS[REQUEST], readLocationsSaga);
   yield takeLatest(FILTER_LOCATIONS[REQUEST], filterLocationsSaga);
@@ -234,6 +196,4 @@ export default function* locationsSaga() {
   yield takeLatest(READ_LOCATION[REQUEST], readLocationSaga);
   yield takeEvery(UPDATE_LOCATION[REQUEST], updateLocationSaga);
   yield takeEvery(DELETE_LOCATION[REQUEST], deleteLocationSaga);
-  yield takeLatest(READ_LOCATIONS_SEARCH[REQUEST], readLocationsSearchSaga);
-  yield takeLatest(QUERY_LOCATIONS_SEARCH[REQUEST], queryLocationsSearchSaga);
 }

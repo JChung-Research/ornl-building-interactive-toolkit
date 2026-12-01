@@ -1,3 +1,6 @@
+// Modifications Copyright 2026 UT-Battelle, LLC
+// SPDX-License-Identifier: Apache-2.0
+
 import { create, doMocked, isMocked, read, remove, update } from "../api";
 
 import { key } from "./action";
@@ -9,7 +12,6 @@ export const SERVICE_ENDPOINT_READ_LOCATIONS = `${SERVICE_ENDPOINT}/read`;
 export const SERVICE_ENDPOINT_READ_LOCATION = `${SERVICE_ENDPOINT}/1/read`;
 export const SERVICE_ENDPOINT_UPDATE_LOCATION = `${SERVICE_ENDPOINT}/1/update`;
 export const SERVICE_ENDPOINT_DELETE_LOCATION = `${SERVICE_ENDPOINT}/1/delete`;
-export const SERVICE_ENDPOINT_LOCATIONS_SEARCH = `${SERVICE_ENDPOINT}/search`;
 
 const isAuthenticate = parseBoolean(process.env.REACT_APP_LOGIN);
 
@@ -36,14 +38,4 @@ export const updateLocation = (id, body) => {
 export const deleteLocation = (id) => {
   if (isMocked()) return doMocked(key, SERVICE_ENDPOINT_DELETE_LOCATION);
   return remove(`${SERVICE_ENDPOINT}/${id}`, null, isAuthenticate);
-};
-
-export const readLocationsSearch = () => {
-  if (isMocked()) return doMocked(key, SERVICE_ENDPOINT_LOCATIONS_SEARCH);
-  return read(`${SERVICE_ENDPOINT}/search`, null, isAuthenticate);
-};
-
-export const queryLocationsSearch = (body) => {
-  if (isMocked()) return doMocked(key, SERVICE_ENDPOINT_LOCATIONS_SEARCH);
-  return create(`${SERVICE_ENDPOINT}/search`, body, null, isAuthenticate);
 };
