@@ -41,6 +41,9 @@ POINT_CLASS_TO_CANON = {
     str(BRICK.Damper_Position_Setpoint): "ZoneDamperPosition",
     str(BRICK.Pump_Command): "ControlStagePump",
     str(BRICK.Heating_Command): "HvacMode",
+    str(BRICK.Entering_Water_Temperature_Setpoint): "SupplyHeaterSetpoint",
+    str(BRICK.Cooling_Temperature_Setpoint): "ZoneOperativeCoolingSetpoint",
+    str(BRICK.Heating_Temperature_Setpoint): "ZoneOperativeHeatingSetpoint",
 }
 
 _GENERIC_ZONE_TEMP = str(BRICK.Zone_Air_Temperature_Setpoint)

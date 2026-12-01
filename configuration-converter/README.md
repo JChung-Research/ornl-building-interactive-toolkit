@@ -220,7 +220,23 @@ docker run --rm \
 
 **Login users.** `web server` → `system users` is written to `20211103151730-system-user.json` in the web-server output folder: an existing file is rewritten, otherwise it is created. The web app's `services` container seeds these users from `web-app/docker/init/`.
 
-**Brick import.** Points are recognised by their Brick class, through `POINT_CLASS_TO_CANON` in `utils/brick_parser.py`. Points of other classes are skipped, and the output is written in a fixed (sorted) order. For example, `example_brick.ttl`'s hydronic setpoints (`Entering_Water_Temperature_Setpoint`, `Cooling_Temperature_Setpoint`, `Heating_Temperature_Setpoint`) are not mapped yet. So the committed `config_Campus01-Building6000-Zone6101.config` lists only `ControlStagePump`.
+**Brick import.** Points are recognised by their Brick class, through `POINT_CLASS_TO_CANON` in `utils/brick_parser.py`:
+
+| Brick class | Application variable |
+|---|---|
+| `Supply_Air_Temperature_Setpoint` | `SupplyAirSetpoint` |
+| `Fan_Speed_Command` | `SupplyFanSpeed` |
+| `Cooling_Zone_Air_Temperature_Setpoint` | `ZoneAirCoolingSetpoint` |
+| `Heating_Zone_Air_Temperature_Setpoint` | `ZoneAirHeatingSetpoint` |
+| `Zone_Air_Temperature_Setpoint` | both `ZoneAirCoolingSetpoint` and `ZoneAirHeatingSetpoint` |
+| `Damper_Position_Setpoint` | `ZoneDamperPosition` |
+| `Pump_Command` | `ControlStagePump` |
+| `Heating_Command` | `HvacMode` |
+| `Entering_Water_Temperature_Setpoint` | `SupplyHeaterSetpoint` |
+| `Cooling_Temperature_Setpoint` | `ZoneOperativeCoolingSetpoint` |
+| `Heating_Temperature_Setpoint` | `ZoneOperativeHeatingSetpoint` |
+
+Points of other classes are skipped, and the output is written in a fixed (sorted) order. The last three classes give the variables of the BOPTEST Hydronic case; `Cooling_Temperature_Setpoint` and `Heating_Temperature_Setpoint` are broad Brick classes, mapped here to the operative setpoints. With them, `example_brick.ttl`'s zone `Zone6101` gets four points (`config_Campus01-Building6000-Zone6101.config`).
 
 ## Extending
 
