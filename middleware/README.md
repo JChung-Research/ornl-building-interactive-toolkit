@@ -130,7 +130,8 @@ The gateway serves plain HTTP on both ports. `entrypoint.ui.sh` still creates a 
 
 The device-server containers are in [`../device-servers/`](../device-servers/), behind the Compose profile `devices`. Start them with `COMPOSE_PROFILES=devices`.
 - **Agent configs:** use the corresponding controller classes (`ecobee_init`, `modbus_init`).
-- **Room map:** the ecobee controller reads its room-name map from the CSV named by `ECOBEE_ROOM_ID_MAP`. Site-specific maps are not shipped.
+- **Room map:** the ecobee controller reads its room-name map from the CSV named by `ECOBEE_ROOM_ID_MAP`. Site-specific maps are not shipped; `middleware/init/room_id.csv`, the default location, is ignored by git.
+- **Modbus exclusions:** `MODBUS_EXCLUDE` (comma-separated payload names) drops power-meter entries that serve no room. Unset, only `time` is skipped.
 - **Room filter:** `ECOBEE_SELECTED_ROOMS` (comma-separated room names from that CSV) limits the rooms that are read and controlled. Unset, every room in the map is used.
 - **Passing the variables:** both are read inside the VOLTTRON agents. Add them to the `middleware` service's `environment:` when you use them.
 

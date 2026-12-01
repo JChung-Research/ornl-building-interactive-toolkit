@@ -1,7 +1,7 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
-import logging
+import logging, os
 from volttron.platform.agent import utils
 from typing import Dict, Tuple
 
@@ -9,7 +9,8 @@ utils.setup_logging()
 _log = logging.getLogger(__name__)
 
 HEADERS = {'Content-Type': 'application/json'}
-to_exclude = ['time', 'Conference Room', 'AC 3 Blower', 'Room 100 Wall Heater', 'Room 115 Wall Heater', 'AC 3 Blower', 'Room 116 Wall Heater', 'RTU 1st Floor', 'RTU 2nd Floor']
+# Payload entries to skip besides 'time', e.g. circuits that serve no room: MODBUS_EXCLUDE, comma-separated names.
+to_exclude = ['time'] + [k.strip() for k in os.environ.get('MODBUS_EXCLUDE', '').split(',') if k.strip()]
 
 def initialize(BASE, system_id):
     _log.info('Initialize agent "{}"'.format(system_id))

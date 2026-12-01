@@ -1,6 +1,8 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
+import json
+import os
 from datetime import datetime
 from pymodbus.client import ModbusTcpClient
 from time import gmtime, strftime
@@ -10,26 +12,23 @@ from flask_restful import Resource, Api
 # ------------------------------------------------------------
 # Modbus Configuration
 # ------------------------------------------------------------
-MODBUS_SERVER_IP_1stFloor = '127.0.0.1'  # Update the device IP address for your project
-MODBUS_SERVER_IP_2ndFloor = '127.0.0.1'  # Update the device IP address for your project
+# Meters, their circuits and room names: a JSON file in the format of modbus_meters.example.json.
+MODBUS_METERS_FILE = os.environ.get('MODBUS_METERS_FILE', '/app/modbus_meters.json')
 MODBUS_PORT = 502
-
-numb_circuit_1stFloor = [1, 2, 5, 6, 9, 10, 13, 14, 17, 18, 21, 22, 25, 26, 29, 30, 33, 34, 37, 38, 43, 46, 47, 50, 54, 58, 62]
-numb_circuit_2ndFloor = [1, 2, 5, 6, 9, 10, 13, 14, 17, 18, 21, 22, 25, 26, 29, 30, 33, 34, 37, 38, 44, 45, 49, 50, 56, 60]
-
-Floor1_room_mapping = {
-
-}
-
-Floor2_room_mapping = {
-
-}
 
 file_name = "power_data.json"
 
 # ------------------------------------------------------------
 # Utility Functions
 # ------------------------------------------------------------
+
+def load_meters():
+    """The meters of MODBUS_METERS_FILE: [{"name", "host", "port", "circuits", "rooms"}]."""
+    with open(MODBUS_METERS_FILE, encoding='utf-8') as fh:
+        meters = json.load(fh).get('meters', [])
+    if not meters or not all(m.get('host') for m in meters):
+        raise ValueError(f"no meters with a host in {MODBUS_METERS_FILE}")
+    return meters
 
 def convert_measurement(measurement_reading):
     if not measurement_reading.isError():
@@ -82,23 +81,22 @@ class building_data(Resource):
         now = strftime("%Y-%m-%d-%H-%M-%S", gmtime())
         output = {}
 
-        # Collect energy data for both 1st and 2nd floors using read_floor_data function
+        try:
+            meters = load_meters()
+        except (OSError, ValueError) as e:
+            message = f"No Modbus meters configured ({e}); see device-servers/README.md"
+            print(message)
+            return {'status': 503, 'message': message, 'payload': None}
 
-        # 1st floor
-        client1 = ModbusTcpClient(MODBUS_SERVER_IP_1stFloor, port=MODBUS_PORT)
-        if client1.connect():
-            output.update(read_floor_data(client1, numb_circuit_1stFloor, Floor1_room_mapping, "1st Floor"))
-            client1.close()
-        else:
-            print("❌ Failed to connect to 1st floor meter.")
-
-        # 2nd floor
-        client2 = ModbusTcpClient(MODBUS_SERVER_IP_2ndFloor, port=MODBUS_PORT)
-        if client2.connect():
-            output.update(read_floor_data(client2, numb_circuit_2ndFloor, Floor2_room_mapping, "2nd Floor"))
-            client2.close()
-        else:
-            print(" Failed to connect to 2nd floor meter.")
+        for meter in meters:
+            name = meter.get('name', meter['host'])
+            client = ModbusTcpClient(meter['host'], port=int(meter.get('port', MODBUS_PORT)))
+            if client.connect():
+                rooms = {int(k): v for k, v in meter.get('rooms', {}).items()}
+                output.update(read_floor_data(client, meter.get('circuits', []), rooms, name))
+                client.close()
+            else:
+                print(f"Failed to connect to meter {name} at {meter['host']}.")
 
         print("Output from Modbus API: ", output)        
 

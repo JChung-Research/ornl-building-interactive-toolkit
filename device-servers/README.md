@@ -16,6 +16,13 @@ and serves its readings/controls over HTTP. The `InterfaceAgent`
 | `ecobee` | 5005 | `server_ecobee_thermostat.py` | ecobee thermostats |
 | `modbus` | 5008 | `server_modbus_power_meter.py` | power meter (Modbus) |
 
+## Modbus power meter
+
+`server_modbus_power_meter.py` reads its meters from the JSON file named by `MODBUS_METERS_FILE` (default `/app/modbus_meters.json` in the container), in the format of [`modbus_meters.example.json`](modbus_meters.example.json):
+- each meter has a `name`, a `host`, an optional `port` (default 502), the `circuits` to read, and optional `rooms` that name circuits;
+- copy the example to `modbus_meters.json` (ignored by git) and mount it into the `modbus` service, for example `./modbus_meters.json:/app/modbus_meters.json:ro`;
+- without the file the server starts, and every read answers with status 503 and the reason.
+
 ## Run
 
 Normally launched with the whole platform from the repository root (the root

@@ -36,6 +36,9 @@ web-app/web-client/.env_client
 # UI build output (web-app/web-client/Dockerfile.build)
 web-app/web-server/public/*
 !web-app/web-server/public/README.md
+# Site files of the device servers (examples are tracked)
+device-servers/modbus_meters.json
+middleware/init/room_id.csv
 web-app/configs/*
 !web-app/configs/README.md
 
