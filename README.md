@@ -51,7 +51,7 @@ orbit/
 │   ├── web-server/             Next.js backend + API
 │   ├── web-client/             React operator UI
 │   ├── docker/                 Compose orchestration (proxy, certs, db…)
-│   └── configs/                Site-specific thermostat + ILC configs (add your own)
+│   └── configs/                Building unit configs (written by `configure`)
 ├── middleware/               VOLTTRON platform, agents, server UI
 ├── device-servers/           Device drivers (ecobee, eGauge, Schneider, Modbus)
 ├── configuration-converter/  Unified YAML / Brick Schema → per-building configs
