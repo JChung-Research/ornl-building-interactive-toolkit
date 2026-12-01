@@ -41,4 +41,4 @@ See [`NOTICE`](NOTICE) for full provenance.
 
 ## Questions
 
-Open an issue or contact the maintainers (Jihoon Chung / chungj2@ornl.gov)
+Open an issue on GitHub.

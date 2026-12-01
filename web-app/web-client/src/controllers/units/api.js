@@ -20,7 +20,7 @@ export const readUnits = () => {
   return read(`${SERVICE_ENDPOINT}`, null, isAuthenticate);
 };
 
-// Jihoon: To enable read sensors
+// To enable reading sensors
 export const readSensors = () => {
   // if (isMocked()) return doMocked(key, SERVICE_ENDPOINT_READ_UNITS);
   return read(`${SERVICE_ENDPOINT}/sensors`, null, isAuthenticate);
