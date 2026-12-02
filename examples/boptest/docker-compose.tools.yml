@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Helper containers for BOPTEST_EXAMPLE.md steps 3 and 7; no Python needed on the host.
-#   docker compose -f examples/boptest/docker-compose.tools.yml run --rm configure
-#   docker compose -f examples/boptest/docker-compose.tools.yml run --rm check
+#   docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run --rm configure
+#   docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run --rm check
 services:
   configure:
     image: python:3.11-slim

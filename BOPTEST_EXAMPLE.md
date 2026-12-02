@@ -10,7 +10,7 @@ This guide test-deploys the whole ORBIT system with two BOPTEST test cases. BOPT
 You only need **Docker**: Python, Node.js and the build tools all run inside containers.
 
 **Tested on:**
-- Windows 11 (amd64), Docker 29.9.2, Compose v5.6.1: the whole guide, on a fresh clone;
+- Windows 11 (amd64), Docker Desktop (Docker 29.9.2, Compose v5.6.1), BOPTEST 1.0.0-dev: the whole guide, on a fresh clone, on 2026-12-02;
 - macOS (Apple Silicon), Docker 29.9.3, Compose v5.7.0: steps 3, 4 and 8, and the configuration and middleware build in step 5.
 
 **Time needed.** Measured on the Windows test machine with option A (a local BOPTEST), with Docker's base images already downloaded:
@@ -18,12 +18,12 @@ You only need **Docker**: Python, Node.js and the build tools all run inside con
 | Phase | Time |
 |---|---|
 | Step 3, `configure` | 4 s |
-| Step 4, UI build | about 2.5 min. Unchanged sources come from Docker's cache in about a second. |
-| Step 5, `docker compose build` | about 4.5 min without Docker's cache; about 3 min with it |
+| Step 4, UI build | about 2.3 min. Unchanged sources come from Docker's cache in about a second. |
+| Step 5, `docker compose build` | about 4.3 min without Docker's cache; about 3 min with it |
 | Step 5, `docker compose up -d` | about 15 s |
-| First data from BOPTEST | about 70 s after `up` when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
+| First data from BOPTEST | about 1 min after `up` when BOPTEST's workers are free. Up to 15 min longer after a recent run ([why](#boptest-workers-stay-busy)). |
 | Step 7, the check | about 70 s once data flow. After the scenario's end it takes about 16 min and reports 4/6 (step 7). |
-| **Steps 3–7 in total** | **about 11–12 min** |
+| **Steps 3–7 in total** | **about 8–10 min**, plus the time you spend in step 6 |
 | Charts with a whole occupied period | Hydronic after about 17 min of running, Air after about 41 min (see [Time stamps and dates](#time-stamps-and-dates)) |
 | The whole 14-day scenario | about 5.6 h |
 
@@ -84,13 +84,15 @@ cd ../ornl-building-interactive-toolkit
 ```
 
 - **Two workers.** ORBIT runs both test cases at the same time, and each BOPTEST worker runs one test case.
-- **First start.** `provision` loads the test cases into BOPTEST. Wait until it has exited (`docker compose ps -a` in the BOPTEST folder).
+- **First start.** `provision` loads the test cases into BOPTEST. Wait until it has exited (`docker compose ps -a` in the BOPTEST folder). On later starts BOPTEST's `mc` container exits with code 1 because its bucket already exists; that is harmless.
 - **Building the web image.** If BOPTEST's web image fails to build on your network, see [Networks that intercept TLS](#networks-that-intercept-tls).
 - **Port.** BOPTEST's current version on GitHub, `1.0.0-dev`, listens on port 8000. This is ORBIT's default BOPTEST address (`http://host.docker.internal:8000`; containers reach the host as `host.docker.internal`), so there is nothing else to set. Check it from the host (in PowerShell, write `curl.exe`):
 
   ```bash
   curl http://localhost:8000/version
   ```
+
+  If you publish BOPTEST on another host port, set `BOPTEST_URL=http://host.docker.internal:<port>` as shown in option B, in the shell you use for steps 5 and 7.
 
 - **BOPTEST releases.**
   - ORBIT needs BOPTEST v0.7.0 or later. ORBIT selects a test case and then addresses it by the returned test id, and BOPTEST's release notes introduce this for local use in v0.7.0.
@@ -173,7 +175,7 @@ It prints the 14 files it generated, then the 13 copies, and ends with:
 
 ## 4. Build the operator UI
 
-The operator UI is a React application. This step builds it in a container and copies the static files into the web server, which takes about 2.5 min:
+The operator UI is a React application. This step builds it in a container and copies the static files into the web server, which takes about 2.3 min:
 
 ```bash
 docker build -f web-app/web-client/Dockerfile.build --output type=local,dest=web-app/web-server/public web-app/web-client
@@ -200,9 +202,10 @@ docker compose --env-file web-app/.env build
 docker compose --env-file web-app/.env up -d
 ```
 
-`build` takes 3–4.5 min and `up -d` about 15 s.
+`build` takes 3–4.3 min and `up -d` about 15 s.
 
 - **Run `up -d` only if `build` succeeded.** After a failed `build`, `up -d` still starts, from any older images with the same names, for example those of an earlier clone run under the same project name `orbit`. Nothing in its output says so.
+- **A second copy on the same computer.** Every clone is the Compose project `orbit` by default, so a second clone's `up -d` replaces the first one's containers and uses its volumes, including the database with the first copy's password. To keep both, set `COMPOSE_PROJECT_NAME` in the second copy's `web-app/.env` to another name before step 5, and set `ORBIT_NETWORK=<name>_default` for the check in step 7. The images `orbit-ui:latest`, `nextapp:1.2.0` and `init:1.2.0` are shared by both copies.
 - **Networks that intercept TLS.** There `build` can stop at `yarn compile` of the `services` target with `self-signed certificate in certificate chain`; see [Networks that intercept TLS](#networks-that-intercept-tls).
 
 **What starts:**
@@ -436,7 +439,7 @@ The first line is cut at 80 characters by the check itself. The bundle's name, `
 
 The latest values depend on when the check runs. For example, `Occupancy` and the zone setpoints follow the schedule on the simulated time ([Time stamps and dates](#time-stamps-and-dates)).
 
-**The `waiting` lines.** Before the first data, the check prints `waiting for InfluxDB data (InfluxDBClientError)`, because the databases are created with the first write. Then it counts the readings that have arrived, until there are at least 20 per case.
+**The `waiting` lines.** Before the first data, the check prints `waiting for InfluxDB data (InfluxDBClientError)`, because `bestest_hydronic` is created with its first write (`bestest_air` exists from InfluxDB's start). Then it counts the readings that have arrived, until there are at least 20 per case.
 
 The exit code is 0 when every check passes and 1 otherwise.
 
@@ -474,7 +477,7 @@ Both print `identical`. The converter writes its output in a fixed order, so the
 **Checksum.** The guide was tested on 2026-11-27 on Windows and on macOS. Both times `bldg27.ttl` was 34,085 bytes with SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432`. PowerShell prints the same value in capitals.
 
 **Expected result:**
-- The converter writes 17 files `unit/config_Campus-bldg27-<zone>.config`, one for each VAV zone served by AHU `AC07`.
+- The converter writes 17 files `unit/config_Campus-bldg27-<zone>.config`, one for each VAV zone served by AHU `AC07` (and `.env_server` and `.env_client`, which this example does not use).
 - The campus name `Campus` is the converter's default, because the Brick model has no campus.
 
 The Brick model is maintained by the Brick consortium and may change. If the checksum differs from the one above, the output can differ too.
@@ -546,7 +549,7 @@ Turn these off again on a normal network: they disable certificate checks.
 
 ### The first build is slow
 
-The first build downloads several GB of images and packages. It compiles the React client and the Next.js server, and installs Python packages in the middleware images. With the base images already present, the UI build took about 2.5 min, and `docker compose build` about 4.5 min without Docker's cache and 3 min with it. The UI build downloads its packages again whenever its sources change.
+The first build downloads several GB of images and packages. It compiles the React client and the Next.js server, and installs Python packages in the middleware images. With the base images already present, the UI build took about 2.3 min, and `docker compose build` about 4.3 min without Docker's cache and 3 min with it. The UI build downloads its packages again whenever its sources change.
 
 ### No data in the dashboards or the check
 
