@@ -243,7 +243,7 @@ curl -fsSL -o bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
 git status .
 ```
 
-In PowerShell, use `curl.exe` and `..\..\.venv\Scripts\python`. The converter rewrites `unit/`, and `git status` shows no change when the output matches the committed configs. It matched for the model as downloaded on 2026-11-27; the Brick consortium maintains the model, so a newer version can differ.
+In PowerShell, use `curl.exe` and `..\..\.venv\Scripts\python`. The converter rewrites `unit/`, and `git status` shows no change when the output matches the committed configs.
 
 ## Extending
 
