@@ -1,7 +1,7 @@
 // Copyright 2026 UT-Battelle, LLC
 // SPDX-License-Identifier: Apache-2.0
 
-export type CampusId = "boptest" | "campus-1";
+export type CampusId = string;
 
 export interface Room {
   id: string;
