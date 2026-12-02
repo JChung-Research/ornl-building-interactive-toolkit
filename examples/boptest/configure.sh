@@ -2,9 +2,7 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Runs the configuration converter on boptest_YAML-config.yml inside a python:3.11-slim
-# container. The YAML's paths write every file where the ORBIT services read it, and the
-# stack's Docker settings to the repository's .env:
+# Runs the configuration converter on boptest_YAML-config.yml in a python:3.11-slim container:
 #   docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run --rm configure
 set -e
 cd /repo/examples/boptest

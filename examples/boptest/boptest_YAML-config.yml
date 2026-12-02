@@ -1,10 +1,8 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# BOPTEST example deployment: BESTEST Air and BESTEST Hydronic. The images link BOPTEST's schematics,
-# so that no BOPTEST content is stored here.
-# The converter writes each file where the ORBIT services read it (the `config directory path`
-# entries, relative to this file) and the stack's Docker settings to the repository's .env.
+# BOPTEST example: BESTEST Air and BESTEST Hydronic. Images link to BOPTEST's schematics.
+# Paths are relative to this file.
 
 building unit:
   config directory path: "../../web-app/configs"
