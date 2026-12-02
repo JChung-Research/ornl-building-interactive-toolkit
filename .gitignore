@@ -33,6 +33,9 @@ middleware/scripts/upgrade_*_*
 # Converter output
 web-app/web-client/.env_client
 web-app/docker/init/.env_server
+# Brick example: the downloaded model and the converter's unused env files
+configuration-converter/quickstart/brick_bldg27/bldg27.ttl
+configuration-converter/quickstart/brick_bldg27/.env_*
 # UI build output (web-app/web-client/Dockerfile.build)
 web-app/web-server/public/*
 !web-app/web-server/public/README.md

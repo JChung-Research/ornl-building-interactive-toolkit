@@ -122,13 +122,3 @@ cd ../ornl-building-interactive-toolkit
 ```
 
 Delete `middleware/influxdb-data/` before every new start: each start replays BOPTEST's scenario with the same time stamps, which would mix two runs.
-
-## Troubleshooting
-
-- **Port already in use:** change `port*` under `web server` in the YAML for the web app (then run the converter again), or `DATABASE_PORT` in `.env` for Postgres; then repeat step 5.
-- **Networks that intercept TLS** (certificate errors): add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false` to the UI build, set `NODE_TLS_REJECT_UNAUTHORIZED=0` in `.env`, and set `PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` in the shell for `pip`, `configure` and `check`.
-- **No data:** check `BOPTEST_URL` with `curl` (step 2) and the `ui` log. After an earlier run, BOPTEST's workers can stay busy for up to 15 min. `installed 0 agent(s)` means the converter did not run before the build.
-- **A second copy on the same computer:** set `COMPOSE_PROJECT_NAME` in its `.env` before step 5, and `ORBIT_NETWORK=<name>_default` for step 7.
-- **Login fails:** use exactly `http://localhost:3000`. If the `init` or `services` log shows `P1000`, the database password changed after the first start; restore it in the YAML and run the converter again, or run `docker compose down -v`.
-- **Apple Silicon:** the middleware image is amd64 only and runs under emulation; the `InvalidBaseImagePlatform` warning is expected. Docker Desktop's *Use Rosetta* setting makes it faster.
-- **`configure` stops with `set: Illegal option -`:** the files have Windows line endings because they were copied without git; clone again with git.

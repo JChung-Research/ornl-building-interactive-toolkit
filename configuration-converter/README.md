@@ -27,7 +27,7 @@ Each section below is optional, but include the ones you need.
 ### 1) `building unit`
 - **Two modes**:
   - **Manual configs**: define `system 1`, `system 2`, … with campus/building/system IDs, points, schedules, etc.
-  - **Brick import**: set `brick schema file path: <your_model.ttl>` to auto-generate systems from a Brick model.
+  - **Brick import**: set `brick schema file path: <your_model.ttl>` (relative to the folder you run the converter from) to auto-generate systems from a Brick model.
 - **Required per system** (keys with mark `*` in YAML to assert required):
   - `campus`, `building`, `system`, and `zone_point_names`
 - **Normalization**:
@@ -232,34 +232,18 @@ For the BOPTEST example, see [`BOPTEST_EXAMPLE.md`](../BOPTEST_EXAMPLE.md), step
 
 ## Brick example: `bldg27`
 
-The converter on the Brick model `bldg27`, compared with the committed output in `quickstart/brick_bldg27/unit`. Run it from the repository root, in a scratch folder outside the clone.
+Instead of `system` entries, `building unit` can name a Brick model (`brick schema file path`); the converter then writes one unit config per zone. [`quickstart/brick_bldg27/`](quickstart/brick_bldg27/) is an example for the Brick model `bldg27`: its YAML and, in `unit/`, the 17 unit configs the converter writes from it (one per VAV zone served by AHU `AC07`; the campus is named `Campus` because the model names none).
 
-**bash or zsh:**
+To run it, download the model into the example's folder and run the converter there, with the virtual environment from [Installation](#installation):
 
 ```bash
-mkdir -p /tmp/orbit-brick
-cp configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml /tmp/orbit-brick/
-curl -fsSL -o /tmp/orbit-brick/bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
-shasum -a 256 /tmp/orbit-brick/bldg27.ttl        # or: sha256sum
-docker run --rm -v "$PWD/configuration-converter:/converter:ro" -v /tmp/orbit-brick:/work -w /work python:3.11-slim sh -c "pip install -q -r /converter/requirements.txt && python /converter/main.py -i quickstart_brick_bldg27.yml"
-diff -r /tmp/orbit-brick/unit configuration-converter/quickstart/brick_bldg27/unit && echo identical
+cd quickstart/brick_bldg27
+curl -fsSL -o bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
+../../.venv/bin/python ../../main.py -i quickstart_brick_bldg27.yml
+git status .
 ```
 
-**Windows PowerShell:**
-
-```powershell
-$work = "$env:TEMP\orbit-brick"
-New-Item -ItemType Directory -Force $work | Out-Null
-Copy-Item configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml $work
-curl.exe -fsSL -o "$work\bldg27.ttl" https://brickschema.org/ttl/mortar/bldg27.ttl
-(Get-FileHash "$work\bldg27.ttl" -Algorithm SHA256).Hash
-docker run --rm -v "${PWD}\configuration-converter:/converter:ro" -v "${work}:/work" -w /work python:3.11-slim sh -c "pip install -q -r /converter/requirements.txt && python /converter/main.py -i quickstart_brick_bldg27.yml"
-$new = Get-ChildItem "$work\unit" | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
-$ref = Get-ChildItem configuration-converter/quickstart/brick_bldg27/unit | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
-if (Compare-Object $new $ref) { "different" } else { "identical" }
-```
-
-Both print `identical`: the converter writes 17 files `unit/config_Campus-bldg27-<zone>.config`, one per VAV zone served by AHU `AC07`, in a fixed order (it also writes `.env_server` and `.env_client`, which this example does not use). `Campus` is the converter's default campus name, because the model has none. With `bldg27.ttl` of 34,085 bytes and SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432` (as downloaded on 2026-11-27) the output matches; the Brick consortium maintains the model, and a changed model can give a different output. Behind a TLS-intercepting network, add `-e PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` to `docker run`.
+In PowerShell, use `curl.exe` and `..\..\.venv\Scripts\python`. The converter rewrites `unit/`, and `git status` shows no change when the output matches the committed configs. It matched for the model as downloaded on 2026-11-27; the Brick consortium maintains the model, so a newer version can differ.
 
 ## Extending
 
