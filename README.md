@@ -17,7 +17,7 @@ all containerized with Docker Compose for consistent deployment.
 Release **v0.1.0** adds to v0.0.5:
 - **A web interface.** The Overview page is a grid and list of the building units, and the Dashboard has its campus tabs back. The menu is *Home | Overview | Dashboard | Account | Log | Info*, without the Units and ILC pages.
 - **A BOPTEST example deployment.** Two BOPTEST test cases, BESTEST Air and BESTEST Hydronic, run through the whole system: BOPTEST, the middleware and the web app. [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md) shows how to test-deploy it, with a pass/fail check, `examples/boptest/check_boptest.py`.
-- **A Brick example.** The configuration converter on the Brick model `bldg27`, compared byte for byte with the committed output ([`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), step 8).
+- **A Brick example.** The configuration converter on the Brick model `bldg27`, compared byte for byte with the committed output ([`configuration-converter/README.md`](configuration-converter/README.md#brick-example-bldg27)).
 - **Fixes** needed to run the stack from a fresh clone: container env files, the UI build, the middleware image, a port clash, the BOPTEST URL and the point mapping.
 
 It ships configuration for these examples only; no field-site configuration or measured data.

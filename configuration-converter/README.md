@@ -212,7 +212,7 @@ docker run --rm \
 
 **The examples.**
 - **BOPTEST.** The `configure` service in `examples/boptest/` runs the converter on `examples/boptest/boptest_YAML-config.yml` and copies each output to where the ORBIT services read it.
-- **Brick `bldg27`.** See [`../BOPTEST_EXAMPLE.md`](../BOPTEST_EXAMPLE.md), step 8.
+- **Brick `bldg27`.** See [Brick example: `bldg27`](#brick-example-bldg27) below.
 
 **Agent keys (`volttron` → `agent info`).**
 - `id` names the agent. It becomes part of the file names (`interface_config_<id>`, `upgrade_rec_<id>`, …) and of the VOLTTRON topics. The legacy key `manager` is still accepted.
@@ -237,6 +237,37 @@ docker run --rm \
 | `Heating_Temperature_Setpoint` | `ZoneOperativeHeatingSetpoint` |
 
 Points of other classes are skipped, and the output is written in a fixed (sorted) order. The last three classes give the variables of the BOPTEST Hydronic case; `Cooling_Temperature_Setpoint` and `Heating_Temperature_Setpoint` are broad Brick classes, mapped here to the operative setpoints. With them, `example_brick.ttl`'s zone `Zone6101` gets four points (`config_Campus01-Building6000-Zone6101.config`).
+
+## Brick example: `bldg27`
+
+The converter on the Brick model `bldg27`, compared with the committed output in `quickstart/brick_bldg27/unit`. Run it from the repository root, in a scratch folder outside the clone.
+
+**bash or zsh:**
+
+```bash
+mkdir -p /tmp/orbit-brick
+cp configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml /tmp/orbit-brick/
+curl -fsSL -o /tmp/orbit-brick/bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
+shasum -a 256 /tmp/orbit-brick/bldg27.ttl        # or: sha256sum
+docker run --rm -v "$PWD/configuration-converter:/converter:ro" -v /tmp/orbit-brick:/work -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
+diff -r /tmp/orbit-brick/unit configuration-converter/quickstart/brick_bldg27/unit && echo identical
+```
+
+**Windows PowerShell:**
+
+```powershell
+$work = "$env:TEMP\orbit-brick"
+New-Item -ItemType Directory -Force $work | Out-Null
+Copy-Item configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml $work
+curl.exe -fsSL -o "$work\bldg27.ttl" https://brickschema.org/ttl/mortar/bldg27.ttl
+(Get-FileHash "$work\bldg27.ttl" -Algorithm SHA256).Hash
+docker run --rm -v "${PWD}\configuration-converter:/converter:ro" -v "${work}:/work" -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
+$new = Get-ChildItem "$work\unit" | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
+$ref = Get-ChildItem configuration-converter/quickstart/brick_bldg27/unit | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
+if (Compare-Object $new $ref) { "different" } else { "identical" }
+```
+
+Both print `identical`: the converter writes 17 files `unit/config_Campus-bldg27-<zone>.config`, one per VAV zone served by AHU `AC07`, in a fixed order (it also writes `.env_server` and `.env_client`, which this example does not use). `Campus` is the converter's default campus name, because the model has none. With `bldg27.ttl` of 34,085 bytes and SHA-256 `1b1016b5e6dbd1ea22640505c0385cab9cc67f3469c1eb238d1d5ef32a4a0432` (as downloaded on 2026-11-27) the output matches; the Brick consortium maintains the model, and a changed model can give a different output. Behind a TLS-intercepting network, add `-e PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` to `docker run`.
 
 ## Extending
 
