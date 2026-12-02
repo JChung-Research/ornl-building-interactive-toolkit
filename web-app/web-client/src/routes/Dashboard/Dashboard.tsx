@@ -432,7 +432,7 @@ componentDidUpdate(prevProps: UnitsProps) {
 
     // ── Query-param deep-link: match campus tab + open building ──
     const params = new URLSearchParams(this.props.location?.search ?? "");
-    const qsCampus   = params.get("campus");   // e.g. "ornl"
+    const qsCampus   = params.get("campus");   // e.g. "campus-1"
     const qsBuilding = params.get("building"); // e.g. "bestest_air"
 
     if ((qsCampus || qsBuilding) && !this.hasAppliedQueryParams) {
