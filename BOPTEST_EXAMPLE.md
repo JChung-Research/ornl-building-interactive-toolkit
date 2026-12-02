@@ -57,7 +57,7 @@ The configuration converter writes ORBIT's whole configuration from one YAML fil
 | `configuration-converter/quickstart/bestest_air/quickstart_bestest-air.yml` | BESTEST Air alone, with the files the converter writes from it |
 | `configuration-converter/quickstart/bestest_hydronic/quickstart_bestest-hydronic.yml` | BESTEST Hydronic alone, likewise |
 
-**Edit the YAML.** In `examples/boptest/boptest_YAML-config.yml`, set `web server → database password` to a new value of letters and digits before the first start. Optionally, change the login users and their password (`web server → system users`), the schedules, setpoints and charts (`building unit`), and the BOPTEST address and time step (`volttron → agent info`). Leave `config username` and `config password` as `admin`.
+**Edit the YAML.** In `examples/boptest/boptest_YAML-config.yml`, set `web server → database password` to a new value of letters and digits before the first start, and don't commit this change. Optionally, change the login users and their password (`web server → system users`), the schedules, setpoints and charts (`building unit`), and the BOPTEST address and time step (`volttron → agent info`). Leave `config username` and `config password` as `admin`.
 
 **Run the converter:**
 
