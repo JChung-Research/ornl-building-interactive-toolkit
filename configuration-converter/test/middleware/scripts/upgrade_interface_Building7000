@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+python ./scripts/install-agent.py \
+    -s app_agents/InterfaceAgent \
+    -i interface_Building7000 \
+    --tag interface_Building7000 \
+    --config config/interface_config_Building7000 \
+    --start \
+    --force

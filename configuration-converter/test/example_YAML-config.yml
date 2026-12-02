@@ -304,6 +304,122 @@ building unit:
             line width: 2
             line dash: solid
 
+  system 5:
+    campus*: Campus01
+    building*: Building7000
+    system*: Room102
+    local timezone: US/Eastern
+    building type: Medium office
+    operator: Operator B
+    image: /images/placeholder_room_2.png
+    description: An office building used as an example.
+    zone point names*:
+        zoneairheatingsetpoint: ZoneAirHeatingSetpoint
+        zoneaircoolingsetpoint: ZoneAirCoolingSetpoint
+        hvacmode: HVACMode
+    default setpoints:
+        UnoccupiedHeatingSetPoint: 63
+        UnoccupiedCoolingSetPoint: 80
+        ZoneAirHeatingSetpoint: 65
+        ZoneAirCoolingSetpoint: 78
+        HVACMode: auto
+    schedule:
+      monday:
+        start: 8:00
+        end: 18:00
+      tuesday:
+        start: 8:00
+        end: 18:00
+      wednesday:
+        start: 8:00
+        end: 18:00
+      thursday:
+        start: 8:00
+        end: 18:00
+      friday:
+        start: 8:00
+        end: 18:00
+      saturday: always_off
+      sunday: always_off
+    chart configs:
+      chart 1:
+        chart type: line
+        selected variables:
+          variable 1: ZoneAirHeatingSetpoint
+          variable 2: ZoneAirCoolingSetpoint
+          variable 3: ZoneAirTemperature
+        visualization setting:
+          variable 1:
+            color: red
+            line width: 2
+            line dash: dashdot
+          variable 2:
+            color: blue
+            line width: 4
+            line dash: dot
+          variable 3:
+            color: olive
+            line width: 4
+            line dash: solid
+
+  system 6:
+    campus*: Campus01
+    building*: Building7000
+    system*: Room103
+    local timezone: US/Eastern
+    building type: Medium office
+    operator: Operator B
+    image: /images/placeholder_room_2.png
+    description: An office building used as an example.
+    zone point names*:
+        zoneairheatingsetpoint: ZoneAirHeatingSetpoint
+        zoneaircoolingsetpoint: ZoneAirCoolingSetpoint
+        hvacmode: HVACMode
+    default setpoints:
+        UnoccupiedHeatingSetPoint: 63
+        UnoccupiedCoolingSetPoint: 80
+        ZoneAirHeatingSetpoint: 65
+        ZoneAirCoolingSetpoint: 78
+        HVACMode: auto
+    schedule:
+      monday:
+        start: 8:00
+        end: 18:00
+      tuesday:
+        start: 8:00
+        end: 18:00
+      wednesday:
+        start: 8:00
+        end: 18:00
+      thursday:
+        start: 8:00
+        end: 18:00
+      friday:
+        start: 8:00
+        end: 18:00
+      saturday: always_off
+      sunday: always_off
+    chart configs:
+      chart 1:
+        chart type: line
+        selected variables:
+          variable 1: ZoneAirHeatingSetpoint
+          variable 2: ZoneAirCoolingSetpoint
+          variable 3: ZoneAirTemperature
+        visualization setting:
+          variable 1:
+            color: red
+            line width: 2
+            line dash: dashdot
+          variable 2:
+            color: purple
+            line width: 4
+            line dash: dot
+          variable 3:
+            color: green
+            line width: 2
+            line dash: solid
+
 web server:  
   config directory path: "./app"
   project name: skeleton
@@ -504,3 +620,26 @@ volttron:
           type: float
           units: None
           timezone: US/Eastern
+    agent 5:
+      campus: Campus01
+      id: Building7000
+      class: ecobee_init
+      url: http://host.docker.internal:5005
+      heartbeat period: 30
+      data point:
+        ZoneTemperature:
+          type: float
+          units: F
+          timezone: UTC
+        desiredHeat:
+          type: float
+          units: F
+          timezone: UTC
+        desiredCool:
+          type: float
+          units: F
+          timezone: UTC
+        HVACMode:
+          type: bool
+          units: None
+          timezone: UTC
