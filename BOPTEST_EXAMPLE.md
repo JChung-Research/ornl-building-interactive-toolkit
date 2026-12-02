@@ -1,4 +1,4 @@
-# BOPTEST example deployment (ORBIT v0.0.1)
+# BOPTEST example deployment (ORBIT v0.1.0)
 
 This guide test-deploys the whole ORBIT system with two BOPTEST test cases. BOPTEST simulates the buildings, ORBIT's VOLTTRON middleware exchanges readings and commands with it, and the web application shows the data and sends setpoints back.
 
@@ -62,11 +62,11 @@ The UI gateway, InfluxDB and the VOLTTRON container are not published on the hos
 ## 1. Get the code
 
 ```bash
-git clone --branch v0.0.1 https://github.com/JChung-Research/ornl-building-interactive-toolkit.git
+git clone --branch v0.1.0 https://github.com/JChung-Research/ornl-building-interactive-toolkit.git
 cd ornl-building-interactive-toolkit
 ```
 
-The tag `v0.0.1` exists once the release is published. Before that, use `--branch release/v0.0.1`.
+The tag `v0.1.0` exists once the release is published. Before that, use `--branch release/v0.1.0`.
 
 ## 2. Provide BOPTEST
 
@@ -110,7 +110,7 @@ export BOPTEST_URL=http://api.boptest.net        # PowerShell: $env:BOPTEST_URL 
 - **Alternative.** Instead of exporting it, you can add the line `BOPTEST_URL=http://api.boptest.net` to `web-app/.env`, which step 5 reads. Step 7 still needs the exported variable.
 - **Version.** On 2026-11-27 the service reported version 0.9.0.
 - **Not used by our tests.** Our tests did not use the public service. It is shared, so response times can vary.
-- **Use a 30 s heartbeat with it.** The configuration advances BOPTEST every 5 s. For the shared service, set `heartbeat period: 30` for both agents in `examples/boptest/boptest_YAML-config.yml` before step 3.3. The examples of v0.1.0 use 30 s. Simulated time then runs 10 times faster than the wall clock instead of 60 times, so the times in [Time stamps and dates](#time-stamps-and-dates) become six times longer.
+- **Use a 30 s heartbeat with it.** The configuration advances BOPTEST every 5 s. For the shared service, set `heartbeat period: 30` for both agents in `examples/boptest/boptest_YAML-config.yml` before step 3.3. The examples of v0.0.5 use 30 s. Simulated time then runs 10 times faster than the wall clock instead of 60 times, so the times in [Time stamps and dates](#time-stamps-and-dates) become six times longer.
 
 ### What our tests used, and what ORBIT calls
 
@@ -231,7 +231,7 @@ docker compose --env-file web-app/.env logs --tail 20 ui
 
 **How the cases run.** Each Interface agent selects its BOPTEST test case, starts the scenario `peak_heat_day` with the `highly_dynamic` price profile, and then advances the simulation by 300 s on every heartbeat.
 - **The heartbeat is 5 s,** set as `heartbeat period` for each agent in `examples/boptest/boptest_YAML-config.yml`. Simulated time therefore runs 60 times faster than wall-clock time.
-- The examples of v0.1.0 use 30 s, which gives 10 times.
+- The examples of v0.0.5 use 30 s, which gives 10 times.
 - The step stays 300 s either way, so the simulated results are the same; only the wall-clock time between steps changes.
 
 **Every start begins the scenario again.** Each start of the `middleware` container starts new BOPTEST tests, and their simulated time begins again on the scenario's first day. So delete `middleware/influxdb-data/` before every new start ([step 9](#9-stop-and-clean-up)).
@@ -358,7 +358,7 @@ Use exactly `http://localhost:3000`, not a host name, `host.docker.internal` or 
    - Without UTC, the 08:00 and 17:00 switches appear at your local times, for example at 03:00 and 12:00 in a New York browser.
 3. **Open the room:** *Select a room*, **Enter**, then open **Room Monitoring**.
 4. **In *Room Detail Chart 1*, set *Start Time* first, then *End Time*.** The End must be after the Start, and an End set first is refused while the window still ends now. Then do the same in *Room Detail Chart 2*; each chart has its own window.
-5. **Don't type the date digit by digit.** The field applies every keystroke at once, so it passes through wrong years (such as 1902) and invalid dates and stores them. This behaviour comes from v0.1.0.
+5. **Don't type the date digit by digit.** The field applies every keystroke at once, so it passes through wrong years (such as 1902) and invalid dates and stores them. This behaviour comes from v0.0.5.
    - Instead, click each part of the field and change it with the arrow keys: ArrowUp and ArrowDown change the part, ArrowRight moves on.
    - For the Start, change the year first. For the End, change the month and day first and the year last. This way the Start never passes the End, and the End never falls below the Start.
    - The calendar picker was not tested (our browser tests ran headless).

@@ -12,15 +12,15 @@ at **Oak Ridge National Laboratory**, ORBIT provides:
 
 all containerized with Docker Compose for consistent deployment.
 
-## v0.0.1: web interface, BOPTEST example deployment and fixes
+## v0.1.0: web interface, BOPTEST example deployment and fixes
 
-Release **v0.0.1** adds to v0.1.0:
+Release **v0.1.0** adds to v0.0.5:
 - **A web interface.** The Overview page is a grid and list of the building units, and the Dashboard has its campus tabs back. The menu is *Home | Overview | Dashboard | Account | Log | Info*, without the Units and ILC pages.
 - **A BOPTEST example deployment.** Two BOPTEST test cases, BESTEST Air and BESTEST Hydronic, run through the whole system: BOPTEST, the middleware and the web app. [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md) shows how to test-deploy it, with a pass/fail check, `examples/boptest/check_boptest.py`.
 - **A Brick example.** The configuration converter on the Brick model `bldg27`, compared byte for byte with the committed output ([`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md), step 8).
 - **Fixes** needed to run the stack from a fresh clone: container env files, the UI build, the middleware image, a port clash, the BOPTEST URL and the point mapping.
 
-It ships configuration for these examples only; no field-site configuration or measured data. v0.1.0 remains the latest general release.
+It ships configuration for these examples only; no field-site configuration or measured data.
 
 ## Architecture
 
@@ -127,4 +127,4 @@ This project is developed at **Oak Ridge National Laboratory** in collaboration 
 
 - ORNL Software Registration System (SRS) number: `ORNL-CODE-004110`
 - DOE CODE DOI: [https://doi.org/10.11578/dc.20261028.1](https://doi.org/10.11578/dc.20261028.1)
-- Releases: `v0.1.0` (general release) and `v0.0.1` (web interface, BOPTEST example deployment and fixes)
+- Releases: `v0.0.5` (the first public code) and `v0.1.0` (web interface, BOPTEST example deployment, real-building samples and fixes)
