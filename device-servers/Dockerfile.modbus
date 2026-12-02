@@ -10,6 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY server_modbus_power_meter.py /app/
 
-RUN pip install --no-cache-dir flask flask-restful requests pymodbus
+RUN pip install --no-cache-dir \
+    --trusted-host pypi.org \
+    --trusted-host files.pythonhosted.org \
+    flask flask-restful requests pymodbus
 EXPOSE 5008
 CMD ["python", "/app/server_modbus_power_meter.py"]

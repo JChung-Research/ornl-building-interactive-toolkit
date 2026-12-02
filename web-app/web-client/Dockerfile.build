@@ -6,9 +6,10 @@
 #     --output type=local,dest=web-app/web-server/public web-app/web-client
 
 FROM node:16.13.2-bullseye AS build
-# 0 / false only behind a TLS-intercepting proxy
-ARG NODE_TLS_REJECT_UNAUTHORIZED=1
-ARG YARN_ENABLE_STRICT_SSL=true
+# No certificate check for the package downloads, as in the other images, so networks that
+# inspect HTTPS work; yarn's lockfile checksums still verify the packages. Build stage only.
+ARG NODE_TLS_REJECT_UNAUTHORIZED=0
+ARG YARN_ENABLE_STRICT_SSL=false
 ENV NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED} \
     YARN_ENABLE_STRICT_SSL=${YARN_ENABLE_STRICT_SSL} \
     NODE_OPTIONS=--max-old-space-size=4096 \

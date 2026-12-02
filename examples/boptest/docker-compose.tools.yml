@@ -10,7 +10,8 @@ services:
     volumes:
       - ../..:/repo
     environment:
-      - PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST:-}
+      # As in the other images: pip skips the certificate check for PyPI, so networks that inspect HTTPS work.
+      - PIP_TRUSTED_HOST=pypi.org files.pythonhosted.org
     command: ["sh", "/repo/examples/boptest/configure.sh"]
 
   check:
@@ -19,7 +20,7 @@ services:
       - ../..:/repo
     working_dir: /repo/examples/boptest
     environment:
-      - PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST:-}
+      - PIP_TRUSTED_HOST=pypi.org files.pythonhosted.org   # as in configure
       - BOPTEST_URL=${BOPTEST_URL:-http://host.docker.internal:8000}
       - WAIT_MINUTES=${WAIT_MINUTES:-15}
     extra_hosts:

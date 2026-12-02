@@ -6,8 +6,8 @@ FROM node:20
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
-# Build-time only; see Dockerfile
-ARG NODE_TLS_REJECT_UNAUTHORIZED
+# Build time only (no ENV): no certificate check for the downloads, as in Dockerfile
+ARG NODE_TLS_REJECT_UNAUTHORIZED=0
 
 ENV HTTP_PROXY=${HTTP_PROXY}
 ENV HTTPS_PROXY=${HTTPS_PROXY}
