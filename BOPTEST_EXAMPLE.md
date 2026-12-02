@@ -1,6 +1,6 @@
 # BOPTEST example deployment (ORBIT v0.2.0)
 
-This guide sets up the whole ORBIT system with two BOPTEST test cases, **BESTEST Air** and **BESTEST Hydronic**. BOPTEST simulates the buildings, ORBIT's VOLTTRON middleware exchanges readings and commands with it, and the web application shows the data and sends setpoints back.
+This guide sets up the whole ORBIT system with two BOPTEST test cases, **BESTEST Air** and **BESTEST Hydronic**. BOPTEST simulates the buildings, ORBIT's VOLTTRON middleware exchanges readings and commands with it, and the web application shows the data and sends setpoints back. ORBIT's configuration converter sets up all of these components from one YAML file (step 3).
 
 **Requirements**
 - Docker Desktop or Docker Engine with Compose v2.20 or later (`docker compose version`). Python and Node.js are not needed; they run in containers.
@@ -50,21 +50,35 @@ export BOPTEST_URL=http://api.boptest.net        # PowerShell: $env:BOPTEST_URL 
 - Use `http`: the middleware verifies HTTPS certificates, and `https://api.boptest.net` failed certificate verification when this guide was written.
 - The service is shared, so it may be slower. To load it less, set `heartbeat period: 30` for both entries in `examples/boptest/boptest_YAML-config.yml` before step 3; simulated time then runs 10 times faster than the wall clock instead of 60 times.
 
-## Step 3: Configure
+## Step 3: Configure with the YAML example and the configuration converter
+
+ORBIT's configuration converter writes a deployment's whole configuration from one YAML file: for the web app, the building units, the login users and the server and UI settings; for VOLTTRON, the platform configuration, the agent configurations and their install scripts. You describe the buildings once, with keys such as `schedule`, `default setpoints` and `chart configs`, instead of writing each component's files by hand. For this example it writes 14 files.
+
+YAML examples for the BOPTEST test cases:
+
+| YAML file | Contents |
+|---|---|
+| `examples/boptest/boptest_YAML-config.yml` | BESTEST Air and BESTEST Hydronic together; this guide uses it |
+| `configuration-converter/quickstart/bestest_air/quickstart_bestest-air.yml` | BESTEST Air alone, next to the files the converter writes from it |
+| `configuration-converter/quickstart/bestest_hydronic/quickstart_bestest-hydronic.yml` | BESTEST Hydronic alone, likewise |
+
+**The web app's settings file** is the only setting outside the YAML:
 
 ```bash
 cp web-app/.env.example web-app/.env
 ```
 
-In `web-app/.env`, set `DATABASE_PASSWORD` to a new value of letters and digits only, before the first start: it becomes part of a database URL, and Postgres keeps the first value. Leave the other values as they are; `CONFIG_USERNAME=admin` and `CONFIG_PASSWORD=admin` are the UI gateway's fixed internal login.
+In `web-app/.env`, set `DATABASE_PASSWORD` to letters and digits only, before the first start: it becomes part of a database URL, and Postgres keeps the first value. Keep `CONFIG_USERNAME=admin` and `CONFIG_PASSWORD=admin`, the UI gateway's fixed internal login.
 
-The login users are in `examples/boptest/boptest_YAML-config.yml` under `web server → system users`, all with the password `ChAnGe_ThIs_PaSsWoRd_0x2E`. Change it there now if you like. Then run the configuration converter:
+**Optional edits to `examples/boptest/boptest_YAML-config.yml`:** the login users and their password, `ChAnGe_ThIs_PaSsWoRd_0x2E` (`web server → system users`); the schedules, default setpoints and charts (`building unit`); the BOPTEST address and time step (`volttron → agent info`: `url`, which `BOPTEST_URL` overrides, and `heartbeat period`).
+
+**Run the converter.** The `configure` service runs `configuration-converter/main.py -i boptest_YAML-config.yml` in a Python container. It lists the files it writes, copies the ones the services use to where they read them, and ends with `--- done`:
 
 ```bash
 docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run --rm configure
 ```
 
-It writes the unit configs, the login users, the UI settings and the middleware configuration, and ends with `--- done`. `git status` stays clean. If you change the YAML later, run `configure` again, delete `middleware/influxdb-data/` (step 8) and repeat steps 4 and 5.
+Steps 4 and 5 build and start ORBIT from these files, with no further configuration. `git status` stays clean. If you change the YAML later, run `configure` again, delete `middleware/influxdb-data/` (step 8) and repeat steps 4 and 5.
 
 ## Step 4: Build
 
