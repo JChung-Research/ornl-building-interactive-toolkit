@@ -183,11 +183,12 @@ This separation lets you organize outputs per component without editing paths ma
 ```
 
 ## Installation
+The package versions are pinned in `requirements.txt`. With Python 3.10 or later, from this folder:
 ```
-# Python 3.10+
-python -m venv .venv && source .venv/bin/activate   # (Windows: .venv\Scripts\activate)
-pip install -U pyyaml rdflib
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
+In PowerShell, use `python -m venv .venv` and `.venv\Scripts\python` instead of `.venv/bin/python`.
 
 ## Quick start
 1. Create your YAML with the sections you need:
@@ -198,7 +199,7 @@ pip install -U pyyaml rdflib
 2. (Optional) In any section, set `config directory path` to choose where outputs land.
 3. Run the converter:
 ```
-python main.py -i path/to/config.yml
+.venv/bin/python main.py -i path/to/config.yml
 ```
 - `-i, --input` — path to the unified YAML file (required)
 - The script prints the list of files it wrote, one per line
@@ -211,7 +212,7 @@ The converter needs Python 3.10 or later (it uses `X | None` type hints). If you
 docker run --rm \
   -v "$PWD/configuration-converter:/converter:ro" \
   -v "$PWD/my-site:/work" -w /work \
-  python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i my_config.yml"
+  python:3.11-slim sh -c "pip install -q -r /converter/requirements.txt && python /converter/main.py -i my_config.yml"
 ```
 
 **The examples.**
@@ -253,7 +254,7 @@ mkdir -p /tmp/orbit-brick
 cp configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml /tmp/orbit-brick/
 curl -fsSL -o /tmp/orbit-brick/bldg27.ttl https://brickschema.org/ttl/mortar/bldg27.ttl
 shasum -a 256 /tmp/orbit-brick/bldg27.ttl        # or: sha256sum
-docker run --rm -v "$PWD/configuration-converter:/converter:ro" -v /tmp/orbit-brick:/work -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
+docker run --rm -v "$PWD/configuration-converter:/converter:ro" -v /tmp/orbit-brick:/work -w /work python:3.11-slim sh -c "pip install -q -r /converter/requirements.txt && python /converter/main.py -i quickstart_brick_bldg27.yml"
 diff -r /tmp/orbit-brick/unit configuration-converter/quickstart/brick_bldg27/unit && echo identical
 ```
 
@@ -265,7 +266,7 @@ New-Item -ItemType Directory -Force $work | Out-Null
 Copy-Item configuration-converter/quickstart/brick_bldg27/quickstart_brick_bldg27.yml $work
 curl.exe -fsSL -o "$work\bldg27.ttl" https://brickschema.org/ttl/mortar/bldg27.ttl
 (Get-FileHash "$work\bldg27.ttl" -Algorithm SHA256).Hash
-docker run --rm -v "${PWD}\configuration-converter:/converter:ro" -v "${work}:/work" -w /work python:3.11-slim sh -c "pip install -q pyyaml==6.0.2 rdflib==7.1.1 && python /converter/main.py -i quickstart_brick_bldg27.yml"
+docker run --rm -v "${PWD}\configuration-converter:/converter:ro" -v "${work}:/work" -w /work python:3.11-slim sh -c "pip install -q -r /converter/requirements.txt && python /converter/main.py -i quickstart_brick_bldg27.yml"
 $new = Get-ChildItem "$work\unit" | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
 $ref = Get-ChildItem configuration-converter/quickstart/brick_bldg27/unit | Get-FileHash | ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
 if (Compare-Object $new $ref) { "different" } else { "identical" }

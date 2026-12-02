@@ -67,9 +67,12 @@ YAML examples for the BOPTEST test cases:
 **Run the configuration converter:**
 
 ```bash
-pip install pyyaml==6.0.2 rdflib==7.1.1          # Python 3.10 or later
-python configuration-converter/main.py -i examples/boptest/boptest_YAML-config.yml
+python3 -m venv .venv                                         # Python 3.10 or later
+.venv/bin/python -m pip install -r configuration-converter/requirements.txt
+.venv/bin/python configuration-converter/main.py -i examples/boptest/boptest_YAML-config.yml
 ```
+
+In PowerShell, use `python -m venv .venv` and `.venv\Scripts\python` instead of `.venv/bin/python`.
 
 Without Python, run the same converter in a container; it ends with `--- done`:
 
