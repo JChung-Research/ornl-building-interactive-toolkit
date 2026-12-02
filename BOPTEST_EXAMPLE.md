@@ -1,4 +1,4 @@
-# BOPTEST example deployment (ORBIT v0.1.0)
+# BOPTEST example deployment (ORBIT v0.2.0)
 
 This guide sets up the whole ORBIT system with two BOPTEST test cases, **BESTEST Air** and **BESTEST Hydronic**. BOPTEST simulates the buildings, ORBIT's VOLTTRON middleware exchanges readings and commands with it, and the web application shows the data and sends setpoints back.
 
@@ -13,7 +13,7 @@ All commands run from the root of the ORBIT clone, in bash or zsh. In PowerShell
 ## Step 1: Get ORBIT
 
 ```bash
-git clone --branch v0.1.0 https://github.com/JChung-Research/ornl-building-interactive-toolkit.git
+git clone --branch v0.2.0 https://github.com/JChung-Research/ornl-building-interactive-toolkit.git
 cd ornl-building-interactive-toolkit
 ```
 
