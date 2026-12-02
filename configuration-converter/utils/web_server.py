@@ -84,7 +84,7 @@ def update_system_users_json(ws: dict, yaml_dir: str) -> str | None:
 
 def write_docker_env(ws: dict, yaml_dir: str, unit_files: List[str]) -> str | None:
     """
-    Write the stack's Docker Compose .env if 'docker env file' is set; return its path or None.
+    Write ORBIT's Docker Compose .env if 'docker env file' is set; return its path or None.
 
     Three layers, each overriding the one before, keys matched exactly:
       1. the keys and comments of web-app/.env.example, found under the .env's directory;

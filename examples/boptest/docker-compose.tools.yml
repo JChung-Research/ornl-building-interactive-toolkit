@@ -30,4 +30,4 @@ services:
 networks:
   orbit:
     external: true
-    name: ${ORBIT_NETWORK:-orbit_default}   # the ORBIT stack's network, <project>_default
+    name: ${ORBIT_NETWORK:-orbit_default}   # ORBIT's network, <project>_default

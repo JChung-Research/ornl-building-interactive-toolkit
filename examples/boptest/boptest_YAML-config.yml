@@ -1,7 +1,7 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# BOPTEST example: BESTEST Air and BESTEST Hydronic. Images link to BOPTEST's schematics.
+# BOPTEST example: BESTEST Air and BESTEST Hydronic.
 # Paths are relative to this file.
 
 building unit:

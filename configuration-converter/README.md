@@ -40,6 +40,24 @@ Each section below is optional, but include the ones you need.
 
 > When using Brick, the converter recognizes `brick:Site`, `brick:Building`, `brick:HVAC_Zone`, `brick:hasPart`, and collects zone points via equipment `brick:hasPoint` relationships. It automatically generates essential information (e.g,. campus/building/system IDs, zone point names).
 
+**Brick import.** Points are recognised by their Brick class, through `POINT_CLASS_TO_CANON` in `utils/brick_parser.py`:
+
+| Brick class | Application variable |
+|---|---|
+| `Supply_Air_Temperature_Setpoint` | `SupplyAirSetpoint` |
+| `Fan_Speed_Command` | `SupplyFanSpeed` |
+| `Cooling_Zone_Air_Temperature_Setpoint` | `ZoneAirCoolingSetpoint` |
+| `Heating_Zone_Air_Temperature_Setpoint` | `ZoneAirHeatingSetpoint` |
+| `Zone_Air_Temperature_Setpoint` | both `ZoneAirCoolingSetpoint` and `ZoneAirHeatingSetpoint` |
+| `Damper_Position_Setpoint` | `ZoneDamperPosition` |
+| `Pump_Command` | `ControlStagePump` |
+| `Heating_Command` | `HvacMode` |
+| `Entering_Water_Temperature_Setpoint` | `SupplyHeaterSetpoint` |
+| `Cooling_Temperature_Setpoint` | `ZoneOperativeCoolingSetpoint` |
+| `Heating_Temperature_Setpoint` | `ZoneOperativeHeatingSetpoint` |
+
+Points of other classes are skipped, and the output is written in a fixed (sorted) order. The last three classes give the variables of the BOPTEST Hydronic case; `Cooling_Temperature_Setpoint` and `Heating_Temperature_Setpoint` are broad Brick classes, mapped here to the operative setpoints. With them, `example_brick.ttl`'s zone `Zone6101` gets four points (`config_Campus01-Building6000-Zone6101.config`).
+
 ### 2) `web client`
 - Natural keys (e.g., `application title`) are mapped to `REACT_APP_*` keys.
 - **Output**: `.env_client`
@@ -52,10 +70,12 @@ Each section below is optional, but include the ones you need.
   SETUP_FILES=config/<campus>-<building>-<system>.config,...
   ```
   based on files it just generated (paths are relative to the server section’s `config directory path`).
-- **Docker settings (optional):** `docker env file: <path>`, relative to the YAML like `config directory path`, writes the whole stack's Docker Compose settings to that file, normally `.env` in the repository root, which `docker compose` reads by itself. Without the key nothing is written. Three layers, each overriding the one before, keys matched exactly:
+- **Docker settings (optional):** `docker env file: <path>`, relative to the YAML like `config directory path`, writes the Docker Compose settings of all ORBIT services to that file, normally `.env` in the repository root, which `docker compose` reads by itself. Without the key nothing is written. Three layers, each overriding the one before, keys matched exactly:
   1. the keys and comments of `web-app/.env.example`, found under that file's directory;
   2. the values already in the file (keys outside the template are kept), so your own edits survive;
   3. the YAML's `database name`, `database username`, `database password`, `port` (→ `APP_PORT`), `hostname`, `config auth url`, `config api url`, `config username` and `config password`, and `SETUP_FILES` as `/app/configs/<file>` for the generated unit configs. `database port` and the other database keys stay in `.env_server`.
+
+**Login users.** `web server` → `system users` is written to `20211103151730-system-user.json` in the web-server output folder: an existing file is rewritten, otherwise it is created. The web app's `services` container seeds these users from `web-app/docker/init/`.
 
 ### 4) `volttron`
 - Flat keys are written into INI-style `middleware/middleware_config/config`.
@@ -64,6 +84,10 @@ Each section below is optional, but include the ones you need.
   - `middleware/agent_config/recv_config_<agent_id>`
   - `middleware/scripts/upgrade_interface_<agent_id>`
   - `middleware/scripts/upgrade_rec_<agent_id>`
+
+**Agent keys (`volttron` → `agent info`).**
+- `id` names the agent. It becomes part of the file names (`interface_config_<id>`, `upgrade_rec_<id>`, …) and of the VOLTTRON topics. The legacy key `manager` is still accepted.
+- `campus` forms the topic `devices/<campus>/<id>/all` (readings) and `.../control` (commands). The InterfaceAgent treats the agent as a BOPTEST connection when this segment is `BOPTEST`. A `building` key is used only when `campus` is absent.
 
 ## Example YAML Config File
 The following example represents the designed structure of the unified YAML configuration file:
@@ -204,44 +228,7 @@ In PowerShell, use `python -m venv .venv` and `.venv\Scripts\python` instead of 
 - `-i, --input` — path to the unified YAML file (required)
 - The script prints the list of files it wrote, one per line
 
-## Running without a local Python
-
-The converter needs Python 3.10 or later (it uses `X | None` type hints). If you have Docker but no suitable Python, run it in a container. Mount the folder that holds your YAML as the working directory, because outputs are written relative to the YAML:
-
-```bash
-docker run --rm \
-  -v "$PWD/configuration-converter:/converter:ro" \
-  -v "$PWD/my-site:/work" -w /work \
-  python:3.11-slim sh -c "pip install -q -r /converter/requirements.txt && python /converter/main.py -i my_config.yml"
-```
-
-**The examples.**
-- **BOPTEST.** `examples/boptest/boptest_YAML-config.yml` writes each file where the ORBIT services read it, and the stack's `.env` (`docker env file`). Run the converter on it directly, or through the `configure` service in `examples/boptest/`, which runs it in a container.
-- **Brick `bldg27`.** See [Brick example: `bldg27`](#brick-example-bldg27) below.
-
-**Agent keys (`volttron` → `agent info`).**
-- `id` names the agent. It becomes part of the file names (`interface_config_<id>`, `upgrade_rec_<id>`, …) and of the VOLTTRON topics. The legacy key `manager` is still accepted.
-- `campus` forms the topic `devices/<campus>/<id>/all` (readings) and `.../control` (commands). The InterfaceAgent treats the agent as a BOPTEST connection when this segment is `BOPTEST`. A `building` key is used only when `campus` is absent.
-
-**Login users.** `web server` → `system users` is written to `20211103151730-system-user.json` in the web-server output folder: an existing file is rewritten, otherwise it is created. The web app's `services` container seeds these users from `web-app/docker/init/`.
-
-**Brick import.** Points are recognised by their Brick class, through `POINT_CLASS_TO_CANON` in `utils/brick_parser.py`:
-
-| Brick class | Application variable |
-|---|---|
-| `Supply_Air_Temperature_Setpoint` | `SupplyAirSetpoint` |
-| `Fan_Speed_Command` | `SupplyFanSpeed` |
-| `Cooling_Zone_Air_Temperature_Setpoint` | `ZoneAirCoolingSetpoint` |
-| `Heating_Zone_Air_Temperature_Setpoint` | `ZoneAirHeatingSetpoint` |
-| `Zone_Air_Temperature_Setpoint` | both `ZoneAirCoolingSetpoint` and `ZoneAirHeatingSetpoint` |
-| `Damper_Position_Setpoint` | `ZoneDamperPosition` |
-| `Pump_Command` | `ControlStagePump` |
-| `Heating_Command` | `HvacMode` |
-| `Entering_Water_Temperature_Setpoint` | `SupplyHeaterSetpoint` |
-| `Cooling_Temperature_Setpoint` | `ZoneOperativeCoolingSetpoint` |
-| `Heating_Temperature_Setpoint` | `ZoneOperativeHeatingSetpoint` |
-
-Points of other classes are skipped, and the output is written in a fixed (sorted) order. The last three classes give the variables of the BOPTEST Hydronic case; `Cooling_Temperature_Setpoint` and `Heating_Temperature_Setpoint` are broad Brick classes, mapped here to the operative setpoints. With them, `example_brick.ttl`'s zone `Zone6101` gets four points (`config_Campus01-Building6000-Zone6101.config`).
+For the BOPTEST example, see [`BOPTEST_EXAMPLE.md`](../BOPTEST_EXAMPLE.md), step 3.
 
 ## Brick example: `bldg27`
 

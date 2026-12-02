@@ -18,7 +18,7 @@ Release **v0.2.0** adds to v0.1.0:
 - **A web interface.** The Overview page is a grid and list of the building units, and the Dashboard has its campus tabs back. The menu is *Home | Overview | Dashboard | Account | Log | Info*, without the Units and ILC pages.
 - **A BOPTEST example deployment.** Two BOPTEST test cases, BESTEST Air and BESTEST Hydronic, run through the whole system: BOPTEST, the middleware and the web app. [`BOPTEST_EXAMPLE.md`](BOPTEST_EXAMPLE.md) shows how to test-deploy it, with a pass/fail check, `examples/boptest/check_boptest.py`.
 - **A Brick example.** The configuration converter on the Brick model `bldg27`, compared byte for byte with the committed output ([`configuration-converter/README.md`](configuration-converter/README.md#brick-example-bldg27)).
-- **Fixes** needed to run the stack from a fresh clone: container env files, the UI build, the middleware image, a port clash, the BOPTEST URL and the point mapping.
+- **Fixes** needed to run ORBIT from a fresh clone: container env files, the UI build, the middleware image, a port clash, the BOPTEST URL and the point mapping.
 
 It ships configuration for these examples only; no field-site configuration or measured data.
 
@@ -60,7 +60,7 @@ so services reach each other by name.
 
 ```bash
 # 1. Generate the site configuration with the configuration converter, and build the UI.
-#    The converter also writes the stack's Docker settings to .env in the repo root
+#    The converter also writes ORBIT's Docker settings to .env in the repo root
 #    (`docker env file` in the YAML). For the BOPTEST example this is BOPTEST_EXAMPLE.md, steps 3-4.
 #    Without that key, create .env by hand: cp web-app/.env.example .env   (then edit)
 #    Set COMPOSE_PROFILES=proxy in .env to enable the Traefik HTTPS proxy.

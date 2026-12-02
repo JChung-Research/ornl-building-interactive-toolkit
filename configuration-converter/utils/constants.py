@@ -66,7 +66,7 @@ SERVER_ENV_MAP = {
     "setup files": "SETUP_FILES",
 }
 
-# `web server` keys written to the stack's Docker Compose .env (`docker env file`).
+# `web server` keys written to ORBIT's Docker Compose .env (`docker env file`).
 # Exact keys only: `database port`, `database host`, `database url`, `database schema`
 # and `project name` belong to .env_server and are not mapped.
 DOCKER_ENV_FILE_KEY = "docker env file"

@@ -1,6 +1,6 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
-"""Pass/fail check of the BOPTEST cases on a running ORBIT stack (service `check` of docker-compose.tools.yml).
+"""Pass/fail check of the BOPTEST cases on a running ORBIT deployment (service `check` of docker-compose.tools.yml).
 
 Per case: BOPTEST answers, readings reach InfluxDB, and a command sent through the UI gateway comes back from
 BOPTEST, after which the old value is written back. Also: the web app serves the UI.
