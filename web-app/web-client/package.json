@@ -93,7 +93,7 @@
     "start": "react-scripts start",
     "build": "react-scripts --max-old-space-size=4096 build",
     "analyze": "source-map-explorer 'build/static/js/*.js'",
-    "test": "react-scripts test --detectOpenHandles",
+    "test": "react-scripts --max-old-space-size=4096 test --detectOpenHandles",
     "coverage": "react-scripts --max-old-space-size=4096 test --detectOpenHandles --coverage --reporters=default --watchAll=false --logHeapUsage",
     "eject": "react-scripts eject",
     "prettier": "prettier --loglevel=debug --write \"src/**/*.{js,jsx,json,css,md,ts,tsx,html}\"",

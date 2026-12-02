@@ -88,6 +88,9 @@ for case, (unit_file, command) in CASES.items():
     try:
         unit = json.load(open(unit_file, encoding="utf-8"))
         snap = latest(case)
+        if command not in snap:
+            report(f"{case}: command round trip", False, f"no reading of {command} yet")
+            continue
         # Configured setpoints, not the latest readings: a reading may be an unoccupied value, which the gateway
         # would keep as the occupied setpoint.
         data = dict(unit.get("default_setpoints", {}))
