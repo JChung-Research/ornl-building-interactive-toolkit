@@ -1,16 +1,18 @@
 # Copyright 2026 UT-Battelle, LLC
 # SPDX-License-Identifier: Apache-2.0
 
-import os, re, json
+import os, re, sys, json
 from typing import Dict, List
 from utils.general_utils import (strip_markers, upper_snake, to_env_value,
                              load_env_to_pairs, dump_env_pairs, upsert_env_pairs,
                              section_outdir)
-from utils.constants import SERVER_ENV_MAP
+from utils.constants import (SERVER_ENV_MAP, DOCKER_ENV_FILE_KEY, DOCKER_ENV_TEMPLATE,
+                             DOCKER_SETUP_DIR, DOCKER_ENV_MAP)
 
 """
-Web server artifacts: .env_server updater and optional system-user JSON
-rewriter, using values from the 'web server' YAML section.
+Web server artifacts: .env_server updater, optional system-user JSON
+rewriter and optional Docker Compose .env writer, using values from the
+'web server' YAML section.
 """
 
 def update_server_env(ws: dict, yaml_dir: str, setup_files_rel: List[str]) -> str:
@@ -29,6 +31,8 @@ def update_server_env(ws: dict, yaml_dir: str, setup_files_rel: List[str]) -> st
         if isinstance(v, dict):  # skip nested sections
             continue
         if strip_markers(human_key).lower().startswith("config directory path"):
+            continue
+        if strip_markers(human_key).lower() == DOCKER_ENV_FILE_KEY:
             continue
         human_clean = strip_markers(human_key)
         human_any = re.sub(r"\s*\([^)]*\)\s*", "", human_key).strip()
@@ -74,6 +78,48 @@ def update_system_users_json(ws: dict, yaml_dir: str) -> str | None:
             "readOnly": u.get("read only", False) if u.get("role", "") == "admin" else u.get("read only", True) 
         })
 
-    with open(json_abs, "w", encoding="utf-8") as f:
+    with open(json_abs, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=4)
     return json_abs
+
+def write_docker_env(ws: dict, yaml_dir: str, unit_files: List[str]) -> str | None:
+    """
+    Write the stack's Docker Compose .env if 'docker env file' is set; return its path or None.
+
+    Three layers, each overriding the one before, keys matched exactly:
+      1. the keys and comments of web-app/.env.example, found under the .env's directory;
+      2. the values already in the .env (keys outside the template are kept, at the end);
+      3. the YAML values in DOCKER_ENV_MAP, and SETUP_FILES for the generated unit configs.
+    """
+
+    key = next((k for k in (ws or {}) if strip_markers(k).lower() == DOCKER_ENV_FILE_KEY), None)
+    if not key or not ws.get(key):
+        return None
+    env_path = os.path.abspath(os.path.join(yaml_dir, str(ws[key])))
+    template = os.path.join(os.path.dirname(env_path), *DOCKER_ENV_TEMPLATE)
+    if not os.path.exists(template):
+        print(f"[WARN] template {template} not found; writing {env_path} without it", file=sys.stderr)
+    pairs = [(k, v.rstrip("\r")) for k, v in load_env_to_pairs(template)]
+    index = {k: i for i, (k, _) in enumerate(pairs) if k}
+
+    def put(k: str, v: str) -> None:
+        if k in index:
+            pairs[index[k]] = (k, v)
+        else:
+            index[k] = len(pairs)
+            pairs.append((k, v))
+
+    for k, v in load_env_to_pairs(env_path):
+        if k:
+            put(k, v)
+    for human_key, v in (ws or {}).items():
+        if isinstance(v, dict):
+            continue
+        name = re.sub(r"\s*\([^)]*\)\s*", "", strip_markers(human_key)).strip().lower()
+        if name in DOCKER_ENV_MAP:
+            put(DOCKER_ENV_MAP[name], to_env_value(v))
+    if unit_files:
+        put("SETUP_FILES", ",".join(f"{DOCKER_SETUP_DIR}/{os.path.basename(p)}" for p in unit_files))
+
+    dump_env_pairs(env_path, pairs)
+    return env_path

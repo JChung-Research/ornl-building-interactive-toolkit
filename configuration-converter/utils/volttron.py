@@ -129,8 +129,8 @@ def write_agent_artifacts(vt: dict, yaml_dir: str, agents: Dict[str, Dict[str, A
         write_json(iface_path, render_interface_json(agent_id, agent))
         write_json(recv_path,  render_recv_json(agent_id, agent))
         os.makedirs(os.path.dirname(up_i_path), exist_ok=True)
-        with open(up_i_path, "w", encoding="utf-8") as f: f.write(render_upgrade_interface_bash(agent_id))
+        with open(up_i_path, "w", encoding="utf-8", newline="\n") as f: f.write(render_upgrade_interface_bash(agent_id))
         os.makedirs(os.path.dirname(up_r_path), exist_ok=True)
-        with open(up_r_path, "w", encoding="utf-8") as f: f.write(render_upgrade_recv_bash(agent_id))
+        with open(up_r_path, "w", encoding="utf-8", newline="\n") as f: f.write(render_upgrade_recv_bash(agent_id))
         paths.extend([iface_path, recv_path, up_i_path, up_r_path])
     return paths

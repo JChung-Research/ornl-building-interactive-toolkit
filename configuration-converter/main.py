@@ -9,7 +9,7 @@ from utils.general_utils import read_yaml_with_overrides, section_outdir, write_
 from utils.constants import DEFAULTS, SYSTEM_REQUIRED
 from utils.building_config import transform_keys, required_machine_keys, normalize_schedule, normalize_chart_configs
 from utils.brick_parser import generate_configs_from_brick
-from utils.web_server import update_server_env, update_system_users_json
+from utils.web_server import update_server_env, update_system_users_json, write_docker_env
 from utils.web_client import update_client_env
 from utils.volttron import update_volttron_config, write_agent_artifacts
 
@@ -35,6 +35,7 @@ def process_yaml_and_update_configs(yaml_path: str) -> List[str]:
     data, overrides, yaml_dir = read_yaml_with_overrides(yaml_path)
     outputs: List[str] = []
     setup_files_rel: List[str] = []
+    unit_outputs: List[str] = []
 
     # ------- PART 1: Building unit -> .config files -------
     bu = data.get("building unit", {}) or {}
@@ -44,6 +45,7 @@ def process_yaml_and_update_configs(yaml_path: str) -> List[str]:
     if brick_path:
         brick_outputs = generate_configs_from_brick(brick_path, out_dir_bu)
         outputs.extend(brick_outputs)
+        unit_outputs.extend(brick_outputs)
         setup_files_rel.extend(_collect_setup_rel_paths(bu.get("config directory path", "./"), brick_outputs))
     else:
         for sys_key, sys_human in _iter_system_blocks(bu):
@@ -63,6 +65,7 @@ def process_yaml_and_update_configs(yaml_path: str) -> List[str]:
             out_path = os.path.join(out_dir_bu, fname)
             write_json(out_path, sys_machine)
             outputs.append(out_path)
+            unit_outputs.append(out_path)
             setup_files_rel.append(os.path.normpath(os.path.join(bu.get("config directory path", "./"), fname)).replace(os.sep, "/"))
 
     # ------- PART 2: Web server env + system users -------
@@ -71,6 +74,8 @@ def process_yaml_and_update_configs(yaml_path: str) -> List[str]:
     outputs.append(env_server_path)
     sys_users_path = update_system_users_json(ws, yaml_dir)
     if sys_users_path: outputs.append(sys_users_path)
+    docker_env_path = write_docker_env(ws, yaml_dir, unit_outputs)
+    if docker_env_path: outputs.append(docker_env_path)
 
     # ------- PART 3: Web client env -------
     wc = data.get("web client", {}) or {}

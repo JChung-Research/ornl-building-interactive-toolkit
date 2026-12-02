@@ -118,7 +118,7 @@ def dump_env_pairs(path: str, pairs: List[Tuple[str, str]]) -> None:
     """Write ordered (key, value) pairs back to a .env file (idempotent)."""
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         for k, v in pairs:
             f.write((v if k == "" else f"{k}={v}") + "\n")
 
@@ -157,7 +157,7 @@ def write_lines(path: str, lines: List[str]) -> None:
     """Write lines to a file, ensuring parent directory exists."""
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
 def update_kv_lines(lines: List[str], updates: Dict[str, str]) -> List[str]:
@@ -201,7 +201,7 @@ def write_json(path: str, obj: dict) -> None:
     """Write a JSON object to 'path' with pretty indentation."""
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(obj, f, indent=4)
 
 # ---------- Common section helpers ----------

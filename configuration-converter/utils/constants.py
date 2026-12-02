@@ -66,6 +66,26 @@ SERVER_ENV_MAP = {
     "setup files": "SETUP_FILES",
 }
 
+# `web server` keys written to the stack's Docker Compose .env (`docker env file`).
+# Exact keys only: `database port`, `database host`, `database url`, `database schema`
+# and `project name` belong to .env_server and are not mapped.
+DOCKER_ENV_FILE_KEY = "docker env file"
+DOCKER_ENV_TEMPLATE = ("web-app", ".env.example")   # under the .env's directory
+DOCKER_SETUP_DIR = "/app/configs"                    # where the web-app containers mount web-app/configs
+DOCKER_ENV_MAP = {
+    "database name": "DATABASE_NAME",
+    "database username": "DATABASE_USERNAME",
+    "database password": "DATABASE_PASSWORD",
+    "port": "APP_PORT",
+    "app port": "APP_PORT",
+    "hostname": "HOSTNAME",
+    "server hostname": "HOSTNAME",
+    "config auth url": "CONFIG_AUTH_URL",
+    "config api url": "CONFIG_API_URL",
+    "config username": "CONFIG_USERNAME",
+    "config password": "CONFIG_PASSWORD",
+}
+
 BUILDING_UNIT_MAP = {
     "campus": "campus",
     "building": "building",

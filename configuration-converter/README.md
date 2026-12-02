@@ -52,6 +52,10 @@ Each section below is optional, but include the ones you need.
   SETUP_FILES=config/<campus>-<building>-<system>.config,...
   ```
   based on files it just generated (paths are relative to the server section’s `config directory path`).
+- **Docker settings (optional):** `docker env file: <path>`, relative to the YAML like `config directory path`, writes the whole stack's Docker Compose settings to that file, normally `.env` in the repository root, which `docker compose` reads by itself. Without the key nothing is written. Three layers, each overriding the one before, keys matched exactly:
+  1. the keys and comments of `web-app/.env.example`, found under that file's directory;
+  2. the values already in the file (keys outside the template are kept), so your own edits survive;
+  3. the YAML's `database name`, `database username`, `database password`, `port` (→ `APP_PORT`), `hostname`, `config auth url`, `config api url`, `config username` and `config password`, and `SETUP_FILES` as `/app/configs/<file>` for the generated unit configs. `database port` and the other database keys stay in `.env_server`.
 
 ### 4) `volttron`
 - Flat keys are written into INI-style `middleware/middleware_config/config`.
@@ -211,7 +215,7 @@ docker run --rm \
 ```
 
 **The examples.**
-- **BOPTEST.** The `configure` service in `examples/boptest/` runs the converter on `examples/boptest/boptest_YAML-config.yml` and copies each output to where the ORBIT services read it.
+- **BOPTEST.** `examples/boptest/boptest_YAML-config.yml` writes each file where the ORBIT services read it, and the stack's `.env` (`docker env file`). Run the converter on it directly, or through the `configure` service in `examples/boptest/`, which runs it in a container.
 - **Brick `bldg27`.** See [Brick example: `bldg27`](#brick-example-bldg27) below.
 
 **Agent keys (`volttron` → `agent info`).**
