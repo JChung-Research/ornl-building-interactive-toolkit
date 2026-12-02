@@ -84,7 +84,7 @@ This release supports ecobee thermostats and a Modbus power meter. The sample `S
 2. **Fill in your devices.**
    - ecobee: `client_id` and `client_secret` in `get_credential()` of `device-servers/ecobee.py`, and `activate_get_point` / `activate_set_point` in `device-servers/server_ecobee_thermostat.py`. Both flags are `False` in the release, so the server answers with an empty reading.
    - Room map: copy `middleware/init/room_id.example.csv` to `room_id.csv` (ignored by git), with each thermostat's ecobee id and its room name.
-   - Power meter: copy `device-servers/modbus_meters.example.json` to `modbus_meters.json` (ignored by git), set the meter's address, circuits and rooms, and mount it into the `modbus` service ([`device-servers/README.md`](device-servers/README.md)).
+   - Power meter: copy `device-servers/modbus_meters.example.json` to `modbus_meters.json` (ignored by git), set the meter's address, circuits and rooms, and mount it into the `modbus` service at `/app/modbus_meters.json` (format: [`device-servers/modbus_meters.example.json`](device-servers/modbus_meters.example.json)).
 3. **Run the converter** on your YAML ([`configuration-converter/README.md`](configuration-converter/README.md)), place its outputs where [`examples/boptest/configure.sh`](examples/boptest/configure.sh) places them for BOPTEST, and set `SETUP_FILES` in `web-app/.env` to your unit configs.
 4. **Select the sample mapping.** In `middleware/docker-compose.yml`, add to the `ui` service's `environment`: `DATA_MAPPING_FILE: /app/ui_config/data_mapping_sample.json` and `DEFAULT_BUILDING: <your campus>`.
 5. **Start with the device servers:** `COMPOSE_PROFILES=devices docker compose --env-file web-app/.env up -d --build`.
