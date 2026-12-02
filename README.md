@@ -43,7 +43,7 @@ orbit/
 │   ├── web-server/             Next.js backend + API
 │   ├── web-client/             React operator UI
 │   ├── docker/                 Compose orchestration (proxy, certs, db…)
-│   └── configs/                Building unit configs (written by `configure`)
+│   └── configs/                Building unit configs (written by the converter)
 ├── middleware/               VOLTTRON platform, agents, server UI
 ├── device-servers/           Device drivers (ecobee thermostats, Modbus power meter)
 ├── configuration-converter/  Unified YAML / Brick Schema → per-building configs
@@ -59,20 +59,16 @@ root — middleware, device servers, and the web app share one network,
 so services reach each other by name.
 
 ```bash
-# 1. Provide the web app's secrets (database password, SSO, profiles, …).
-cp web-app/.env.example web-app/.env        # then edit
-#    Set COMPOSE_PROFILES=proxy in that file to enable the Traefik HTTPS proxy.
+# 1. Generate the site configuration with the configuration converter, and build the UI.
+#    The converter also writes the stack's Docker settings to .env in the repo root
+#    (`docker env file` in the YAML). For the BOPTEST example this is BOPTEST_EXAMPLE.md, steps 3-4.
+#    Without that key, create .env by hand: cp web-app/.env.example .env   (then edit)
+#    Set COMPOSE_PROFILES=proxy in .env to enable the Traefik HTTPS proxy.
 
-# 2. Generate the site configuration with the configuration converter, and build the UI.
-#    For the BOPTEST example this is BOPTEST_EXAMPLE.md, steps 3-4.
-
-# 3. Build and start the whole stack from the repo root. The container env files take
-#    their values from web-app/.env, so pass it explicitly.
-docker compose --env-file web-app/.env build
-docker compose --env-file web-app/.env up -d
+# 2. Build and start the whole stack from the repo root; docker compose reads .env by itself.
+docker compose build
+docker compose up -d
 ```
-
-Instead of passing `--env-file`, you can set `COMPOSE_ENV_FILES=web-app/.env` once in the shell.
 
 > Each component can also be built and run independently from its own folder.
 
@@ -85,9 +81,9 @@ This release supports ecobee thermostats and a Modbus power meter. The sample `S
    - ecobee: `client_id` and `client_secret` in `get_credential()` of `device-servers/ecobee.py`, and `activate_get_point` / `activate_set_point` in `device-servers/server_ecobee_thermostat.py`. Both flags are `False` in the release, so the server answers with an empty reading.
    - Room map: copy `middleware/init/room_id.example.csv` to `room_id.csv` (ignored by git), with each thermostat's ecobee id and its room name.
    - Power meter: copy `device-servers/modbus_meters.example.json` to `modbus_meters.json` (ignored by git), set the meter's address, circuits and rooms, and mount it into the `modbus` service at `/app/modbus_meters.json` (format: [`device-servers/modbus_meters.example.json`](device-servers/modbus_meters.example.json)).
-3. **Run the converter** on your YAML ([`configuration-converter/README.md`](configuration-converter/README.md)), place its outputs where [`examples/boptest/configure.sh`](examples/boptest/configure.sh) places them for BOPTEST, and set `SETUP_FILES` in `web-app/.env` to your unit configs.
+3. **Run the converter** on your YAML ([`configuration-converter/README.md`](configuration-converter/README.md)). As in [`examples/boptest/boptest_YAML-config.yml`](examples/boptest/boptest_YAML-config.yml), point each section's `config directory path` to where the ORBIT services read its files, and set `web server` → `docker env file` to the repository's `.env`; the converter then writes `SETUP_FILES` there for your unit configs.
 4. **Select the sample mapping.** In `middleware/docker-compose.yml`, add to the `ui` service's `environment`: `DATA_MAPPING_FILE: /app/ui_config/data_mapping_sample.json` and `DEFAULT_BUILDING: <your campus>`.
-5. **Start with the device servers:** `COMPOSE_PROFILES=devices docker compose --env-file web-app/.env up -d --build`.
+5. **Start with the device servers:** `COMPOSE_PROFILES=devices docker compose up -d --build`.
 
 - **One kind of building per deployment:** BOPTEST or a real building, not both together. The two mappings use the same variable names for different points.
 - **What was checked:** the sample's converter outputs, both device servers starting and failing cleanly without devices or credentials, and the UI gateway storing the readings of a power-meter post. No real ecobee thermostat or Modbus meter was reached.

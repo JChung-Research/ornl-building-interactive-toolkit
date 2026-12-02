@@ -3,9 +3,11 @@
 #
 # BOPTEST example deployment: BESTEST Air and BESTEST Hydronic. The images link BOPTEST's schematics,
 # so that no BOPTEST content is stored here.
+# The converter writes each file where the ORBIT services read it (the `config directory path`
+# entries, relative to this file) and the stack's Docker settings to the repository's .env.
 
 building unit:
-  config directory path: "./generated/unit"
+  config directory path: "../../web-app/configs"
   system 1:
     campus*: BOPTEST
     building*: BESTEST-Air
@@ -164,7 +166,8 @@ building unit:
             marker symbol: hexagram
 
 web server:  
-  config directory path: "./generated/web-server"
+  config directory path: "../../web-app/docker/init"
+  docker env file: "../../.env"
   project name: skeleton
   hostname: localhost
   port*: 3000
@@ -175,7 +178,7 @@ web server:
   database name: skeleton
   database schema: public
   database username: skeleton
-  database password: SeT_tHiS_iN_0x3A-.env.secrets-
+  database password: ChangeThisDatabasePassword1
 
   config auth url: http://ui:8443/auth
   config api url: http://ui:8443/gs
@@ -217,7 +220,7 @@ web server:
       read only: False
 
 web client:
-  config directory path: "./generated/web-client"
+  config directory path: "../../web-app/web-client"
   application title: ORBIT
   application description: 
   application api url: /api
@@ -225,7 +228,7 @@ web client:
   application login: true
 
 volttron:
-  config directory path: "./generated/"
+  config directory path: "../../"
   vip address: tcp://127.0.0.1:23921
   instance name: "boptest"
   message bus: zmq

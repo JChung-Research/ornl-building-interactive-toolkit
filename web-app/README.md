@@ -18,14 +18,14 @@ The operator-facing web application of the **ORBIT** platform — a configuratio
 
 | File | Tracked | Purpose |
 |---|---|---|
-| `.env.example` → copy to `.env` | the template | Settings for this machine: project name, `APP_PORT`, the database password, proxy and TLS options, `COMPOSE_PROFILES`, the UI-gateway URLs and credentials (`CONFIG_*`), and the building units to load (`SETUP_FILES`). `.env` itself is never committed. |
+| `.env.example` → the repository's `.env` | the template | Settings for this machine: project name, `APP_PORT`, the database password, proxy and TLS options, `COMPOSE_PROFILES`, the UI-gateway URLs and credentials (`CONFIG_*`), and the building units to load (`SETUP_FILES`). The configuration converter creates and updates the repository's `.env` from it (`docker env file`), or copy it there by hand. `.env` itself is never committed. |
 | `docker/.env.app`, `.env.services`, `.env.init`, `.env.database` | yes | Environment of each container. They contain no secrets; every value is either fixed or taken from `.env` (`${VAR}`). |
 | `docker/init/*.json` | yes | Seed data loaded by the `services` container at start, such as the login users (`20211103151730-system-user.json`, written by the converter). |
 | `configs/*.config` | no | Building-unit configs written by the converter, mounted read-only into `services` as `/app/configs`. |
 | `web-client/.env` | yes | Build-time defaults for the UI (`REACT_APP_*`). |
 | `web-client/.env_client` | no | The converter's web-client settings. They override `.env` during the UI build. |
 
-Because the container env files take their values from `web-app/.env`, run Compose from the repository root as `docker compose --env-file web-app/.env …`, or set `COMPOSE_ENV_FILES=web-app/.env`. Without it, those values are empty. `include: env_file:` does not help here: it was tested both at the root and inside `web-app/docker-compose.yml`.
+The container env files take their values from the repository's `.env`, which `docker compose` reads by itself when run from the repository root. When the web app runs alone from `web-app/`, `web-app/.env` takes that role (see *Run*).
 
 Three settings have consequences elsewhere:
 - **`DATABASE_PASSWORD`** is also placed into `DATABASE_URL`, so use letters and digits only.
@@ -62,14 +62,15 @@ The web server reaches the middleware's UI gateway inside the Compose network at
 The whole platform normally runs as one Compose project from the repository root. See [`../BOPTEST_EXAMPLE.md`](../BOPTEST_EXAMPLE.md) for the complete sequence: converter, UI build, build and start.
 
 ```bash
-cp web-app/.env.example web-app/.env                  # set DATABASE_PASSWORD
-docker compose --env-file web-app/.env up -d          # from the repo root
+cp web-app/.env.example .env      # or let the converter write it (`docker env file`); set DATABASE_PASSWORD
+docker compose up -d              # from the repo root
 ```
 
 To run just the web application:
 
 ```bash
 cd web-app
+cp .env.example .env                     # web-app/.env: this project's default env file
 docker compose up -d                     # uses web-app/docker/ via the include wrapper
 ```
 

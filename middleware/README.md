@@ -72,7 +72,7 @@ On every heartbeat, the agent calls `POST /advance` with the current control val
   - **Stepped clock**, otherwise, with `TIME_ACCELERATOR` above 1. Each system has its own clock, which starts at the gateway's start time and advances by `TIME_STEP` seconds (default 60) per reading of that system.
   - **Wall clock**, otherwise. This is the default for readings without `time`.
 
-  The gateway's defaults are `TIME_ACCELERATOR=1`, `TIME_STEP=60` and `BOPTEST_SIM_YEAR=2019`. `middleware/docker-compose.yml` sets none of them. To change one, add it to the `environment` of the `ui` service there; set in `web-app/.env` or in the shell, it does not reach the gateway.
+  The gateway's defaults are `TIME_ACCELERATOR=1`, `TIME_STEP=60` and `BOPTEST_SIM_YEAR=2019`. `middleware/docker-compose.yml` sets none of them. To change one, add it to the `environment` of the `ui` service there; set in `.env` or in the shell, it does not reach the gateway.
 - **Sensor requests.** `get_temperature_setpoints` (`POST /gs`) returns a system's readings for the requested window. A request without a window gets the 6 hours up to the system's newest stored reading, or up to now when nothing is stored. The gateway stores nothing for a system whose post carries no values.
 
 ### Unit configs and startup defaults
@@ -83,7 +83,7 @@ The `ui` service mounts `../web-app/configs`, the unit configs that the configur
   - A later Save in the UI replaces them. A restart of `ui` returns to the configured values.
   - For each system, the gateway sends no control values until that system's first reading, because occupancy is evaluated at the time of the readings.
 
-The gateway reads the folder only at startup. After running `configure` again, restart it with `docker compose --env-file web-app/.env restart ui`, run from the repository root.
+The gateway reads the folder only at startup. After running the converter again, restart it with `docker compose restart ui`, run from the repository root.
 
 ### Point mapping (`ui_config/data_mapping.json`)
 

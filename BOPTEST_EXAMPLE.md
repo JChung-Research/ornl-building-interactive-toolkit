@@ -3,7 +3,7 @@
 This guide sets up the whole ORBIT system with two BOPTEST test cases, **BESTEST Air** and **BESTEST Hydronic**. BOPTEST simulates the buildings, ORBIT's VOLTTRON middleware exchanges readings and commands with it, and the web application shows the data and sends setpoints back. ORBIT's configuration converter sets up all of these components from one YAML file (step 3).
 
 **Requirements**
-- Docker Desktop or Docker Engine with Compose v2.20 or later (`docker compose version`). Python and Node.js are not needed; they run in containers.
+- Docker Desktop or Docker Engine with Compose v2.20 or later (`docker compose version`). Node.js is not needed, and Python (3.10 or later) only to run the converter outside a container (step 3).
 - git. Clone with git, so that scripts keep their LF line endings on Windows.
 - At least 30 GB of free disk and 8 GB of memory for Docker, and internet access for the first build.
 - Free host ports 3000 (web app) and 5432 (Postgres), and 8000 for BOPTEST with method 1.
@@ -46,13 +46,13 @@ curl http://api.boptest.net/version        # PowerShell: curl.exe http://api.bop
 export BOPTEST_URL=http://api.boptest.net        # PowerShell: $env:BOPTEST_URL = "http://api.boptest.net"
 ```
 
-- Set `BOPTEST_URL` in the shell you use for steps 5 and 7, or add the line `BOPTEST_URL=http://api.boptest.net` to `web-app/.env` after step 3 (step 7 still needs it in the shell).
+- Set `BOPTEST_URL` in the shell you use for steps 5 and 7, or add the line `BOPTEST_URL=http://api.boptest.net` to `.env` after step 3 (that covers step 5 only; step 7 still needs it in the shell).
 - Use `http`: the middleware verifies HTTPS certificates, and `https://api.boptest.net` failed certificate verification when this guide was written.
 - The service is shared, so it may be slower. To load it less, set `heartbeat period: 30` for both entries in `examples/boptest/boptest_YAML-config.yml` before step 3; simulated time then runs 10 times faster than the wall clock instead of 60 times.
 
 ## Step 3: Configure with the YAML example and the configuration converter
 
-ORBIT's configuration converter writes a deployment's whole configuration from one YAML file: for the web app, the building units, the login users and the server and UI settings; for VOLTTRON, the platform configuration, the agent configurations and their install scripts. You describe the buildings once, with keys such as `schedule`, `default setpoints` and `chart configs`, instead of writing each component's files by hand. For this example it writes 14 files.
+ORBIT's configuration converter writes a deployment's whole configuration from one YAML file. You describe the buildings once, with keys such as `schedule`, `default setpoints` and `chart configs`, instead of writing each component's files by hand.
 
 YAML examples for the BOPTEST test cases:
 
@@ -62,23 +62,32 @@ YAML examples for the BOPTEST test cases:
 | `configuration-converter/quickstart/bestest_air/quickstart_bestest-air.yml` | BESTEST Air alone, next to the files the converter writes from it |
 | `configuration-converter/quickstart/bestest_hydronic/quickstart_bestest-hydronic.yml` | BESTEST Hydronic alone, likewise |
 
-**The web app's settings file** is the only setting outside the YAML:
+**Edit the YAML.** In `examples/boptest/boptest_YAML-config.yml`, set `web server → database password` to a new value of letters and digits only, before the first start: it becomes part of a database URL, and Postgres keeps the first value. Optionally, also change the login users and their password, `ChAnGe_ThIs_PaSsWoRd_0x2E` (`web server → system users`); the schedules, default setpoints and charts (`building unit`); and the BOPTEST address and time step (`volttron → agent info`: `url`, which `BOPTEST_URL` overrides, and `heartbeat period`). Keep `config username: admin` and `config password: admin`, the UI gateway's fixed internal login.
+
+**Run the configuration converter:**
 
 ```bash
-cp web-app/.env.example web-app/.env
+pip install pyyaml==6.0.2 rdflib==7.1.1          # Python 3.10 or later
+python configuration-converter/main.py -i examples/boptest/boptest_YAML-config.yml
 ```
 
-In `web-app/.env`, set `DATABASE_PASSWORD` to letters and digits only, before the first start: it becomes part of a database URL, and Postgres keeps the first value. Keep `CONFIG_USERNAME=admin` and `CONFIG_PASSWORD=admin`, the UI gateway's fixed internal login.
-
-**Optional edits to `examples/boptest/boptest_YAML-config.yml`:** the login users and their password, `ChAnGe_ThIs_PaSsWoRd_0x2E` (`web server → system users`); the schedules, default setpoints and charts (`building unit`); the BOPTEST address and time step (`volttron → agent info`: `url`, which `BOPTEST_URL` overrides, and `heartbeat period`).
-
-**Run the converter.** The `configure` service runs `configuration-converter/main.py -i boptest_YAML-config.yml` in a Python container. It lists the files it writes, copies the ones the services use to where they read them, and ends with `--- done`:
+Without Python, run the same converter in a container; it ends with `--- done`:
 
 ```bash
 docker compose -p orbit-tools -f examples/boptest/docker-compose.tools.yml run --rm configure
 ```
 
-Steps 4 and 5 build and start ORBIT from these files, with no further configuration. `git status` stays clean. If you change the YAML later, run `configure` again, delete `middleware/influxdb-data/` (step 8) and repeat steps 4 and 5.
+The converter prints the 15 files it writes:
+
+| What | Where |
+|---|---|
+| Building units | `web-app/configs/` |
+| Login users | `web-app/docker/init/` |
+| UI settings | `web-app/web-client/.env_client` |
+| VOLTTRON configuration, agent configs and install scripts | `middleware/` |
+| Docker settings | `.env` in the repository root |
+
+`docker compose` reads `.env` by itself. The first run creates it from `web-app/.env.example`; later runs update only the YAML's values and keep your own values. The converter changes no tracked file; only your YAML edit shows in `git status`. Steps 4 and 5 build and start ORBIT from these files. If you change the YAML later, run the converter again, delete `middleware/influxdb-data/` (step 8) and repeat steps 4 and 5.
 
 ## Step 4: Build
 
@@ -86,18 +95,18 @@ Build the operator UI into the web server, then the images:
 
 ```bash
 docker build -f web-app/web-client/Dockerfile.build --output type=local,dest=web-app/web-server/public web-app/web-client
-docker compose --env-file web-app/.env build
+docker compose build
 ```
 
-Pass `--env-file web-app/.env` on every `docker compose` command for ORBIT (or set `COMPOSE_ENV_FILES=web-app/.env` once in the shell); without it the web app's settings are empty. The first build downloads several GB; with Docker's base images present, steps 3 to 7 take about 8–10 min.
+The first build downloads several GB; with Docker's base images present, steps 3 to 7 take about 8–10 min.
 
 ## Step 5: Start
 
 ```bash
-docker compose --env-file web-app/.env up -d
-docker compose --env-file web-app/.env ps
-docker compose --env-file web-app/.env logs middleware | grep installed        # PowerShell: ... | Select-String installed
-docker compose --env-file web-app/.env logs --tail 20 ui
+docker compose up -d
+docker compose ps
+docker compose logs middleware | grep installed        # PowerShell: ... | Select-String installed
+docker compose logs --tail 20 ui
 ```
 
 - Run `up -d` only after a successful `build`; otherwise it starts older images without saying so.
@@ -136,7 +145,7 @@ The check confirms that BOPTEST answers at `BOPTEST_URL`, that readings of both 
 ## Step 8: Stop and clean up
 
 ```bash
-docker compose --env-file web-app/.env down -v
+docker compose down -v
 rm -rf middleware/influxdb-data        # PowerShell: Remove-Item -Recurse -Force middleware\influxdb-data
 cd ../project1-boptest                 # method 1 only: stop BOPTEST
 docker compose down -v
@@ -145,14 +154,14 @@ cd ../ornl-building-interactive-toolkit
 
 - Delete `middleware/influxdb-data/` before every new start. `down -v` keeps it, and every start begins BOPTEST's scenario again with the same time stamps, which would mix two runs.
 - BOPTEST keeps the tests that ORBIT started for 15 min after ORBIT stops, unless the scenario reached its end.
-- The files that steps 3 and 4 generate are ignored by git; `git clean -ndX` lists them (`-fdX` would also delete `web-app/.env`).
+- The files that steps 3 and 4 generate are ignored by git; `git clean -ndX` lists them (`-fdX` would also delete `.env`).
 
 ## Troubleshooting
 
-- **Port already in use** (`port is already allocated`): change `APP_PORT` or `DATABASE_PORT` in `web-app/.env` and repeat step 5. For BOPTEST on another port, set `BOPTEST_URL` (step 2).
-- **Networks that intercept TLS** (certificate errors in builds): add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false` to the UI build, set `NODE_TLS_REJECT_UNAUTHORIZED=0` in `web-app/.env` for `docker compose build`, and set `PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` in the shell for `configure` and `check`. Undo them on a normal network.
-- **No data:** check `BOPTEST_URL` with `curl` (step 2) and the `ui` log. If an earlier ORBIT run used BOPTEST in the last 15 min, its tests still hold the workers and the data start up to 15 min late. `installed 0 agent(s)` means `configure` did not run before the build.
-- **A second copy on the same computer:** every clone is the Compose project `orbit`, so a second one replaces the first one's containers and database. Set `COMPOSE_PROJECT_NAME` in the second copy's `web-app/.env` before step 5, and `ORBIT_NETWORK=<name>_default` for step 7.
-- **Login fails:** use exactly `http://localhost:3000`. If the `init` or `services` log shows `P1000`, `DATABASE_PASSWORD` changed after the first start; restore it, or run `docker compose --env-file web-app/.env down -v` and start again.
+- **Port already in use** (`port is already allocated`): the web app's port is `port*` under `web server` in the YAML (run the converter again); Postgres' port is `DATABASE_PORT` in `.env`. Then repeat step 5. For BOPTEST on another port, set `BOPTEST_URL` (step 2).
+- **Networks that intercept TLS** (certificate errors in builds): add `--build-arg NODE_TLS_REJECT_UNAUTHORIZED=0 --build-arg YARN_ENABLE_STRICT_SSL=false` to the UI build, set `NODE_TLS_REJECT_UNAUTHORIZED=0` in `.env` for `docker compose build`, and set `PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org"` in the shell for a local `pip install`, `configure` and `check`. Undo them on a normal network.
+- **No data:** check `BOPTEST_URL` with `curl` (step 2) and the `ui` log. If an earlier ORBIT run used BOPTEST in the last 15 min, its tests still hold the workers and the data start up to 15 min late. `installed 0 agent(s)` means the converter did not run before the build.
+- **A second copy on the same computer:** every clone is the Compose project `orbit`, so a second one replaces the first one's containers and database. Set `COMPOSE_PROJECT_NAME` in the second copy's `.env` before step 5 (the converter keeps it), and `ORBIT_NETWORK=<name>_default` for step 7.
+- **Login fails:** use exactly `http://localhost:3000`. If the `init` or `services` log shows `P1000`, the database password changed after the first start; restore it in the YAML and run the converter again, or run `docker compose down -v` and start again.
 - **Apple Silicon:** the middleware image is amd64 only and runs under emulation; the `InvalidBaseImagePlatform` warning is expected, and builds take longer. Docker Desktop's *Use Rosetta for x86_64/amd64 emulation* helps.
 - **`configure` stops with `set: Illegal option -`:** the scripts have Windows (CRLF) line endings because they were copied without git. Clone again with git.

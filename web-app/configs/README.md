@@ -8,7 +8,7 @@ gateway reads each unit's time zone, schedule and default setpoints from it at s
 restart the `ui` service after the files change. Its contents depend on the deployment, so
 none are included in the repository.
 
-Place here the files that `web-app/.env` points to:
+Place here the files that the repository's `.env` points to:
 
 - `SETUP_FILES` — building unit configs (`config_<campus>-<building>-<system>.config`), generated
   by the [configuration converter](../../configuration-converter/).

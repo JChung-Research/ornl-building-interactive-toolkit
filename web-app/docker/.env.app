@@ -1,4 +1,4 @@
-# ${...} values come from web-app/.env
+# ${...} values come from the repository's .env (or web-app/.env when the web app runs alone)
 PORT=3000
 CLUSTER_TYPE=app
 LOG_TRANSPORTS=${LOGGERS}

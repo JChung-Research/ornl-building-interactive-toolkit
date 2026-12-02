@@ -26,5 +26,5 @@
 *.jpg           binary
 *.png           binary
 
-# configure.sh rewrites these with LF; keeps `git status` clean on Windows
+# the configuration converter rewrites these with LF; keeps `git status` clean on Windows
 docker/init/*.json text eol=lf

@@ -21,6 +21,7 @@ include:
   - middleware/docker-compose.yml
   - device-servers/docker-compose.yml
   # Web application (frontend + API). Its own include-wrapper around docker/;
-  # needs web-app/.env (from web-app/.env.example) to run -- COMPOSE_PROJECT_NAME,
+  # its settings come from .env in the repository root (written by the configuration
+  # converter, or copied from web-app/.env.example) -- COMPOSE_PROJECT_NAME,
   # DB password, COMPOSE_PROFILES, etc.
   - web-app/docker-compose.yml

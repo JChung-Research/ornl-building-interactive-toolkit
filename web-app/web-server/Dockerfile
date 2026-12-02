@@ -45,7 +45,7 @@ RUN yarn install
 
 # Rebuild the source code only when needed
 FROM base AS builder
-# Build-time only: 0 in web-app/.env when a TLS-intercepting proxy blocks the Prisma engine download
+# Build-time only: 0 in the repository's .env when a TLS-intercepting proxy blocks the Prisma engine download
 ARG NODE_TLS_REJECT_UNAUTHORIZED
 WORKDIR /app
 COPY --from=deps /app/node_modules/ ./node_modules/
