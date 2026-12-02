@@ -107,7 +107,7 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). Contributions are accepted under Apach
 
 ## Acknowledgements
 
-This project is developed at **Oak Ridge National Laboratory** in collaboration with **Pacific Northwest National Laboratory**, with funding from the **U.S. Department of Energy Building Technologies Office**, and aims to provide low-cost, user-centric, and interoperable software that enables scalable building energy management systems for small and medium-sized commercial buildings.
+This material is based upon work supported by the U.S. Department of Energy, Office of Critical Minerals and Energy Innovation (CMEI), specifically the Building Technologies Office (BTO), under contract number DE-AC05-00OR22725.
 
 ## Release
 
