@@ -307,7 +307,7 @@ building unit:
   system 5:
     campus*: Campus01
     building*: Building7000
-    system*: Room102
+    system*: Room201
     local timezone: US/Eastern
     building type: Medium office
     operator: Operator B
@@ -365,7 +365,7 @@ building unit:
   system 6:
     campus*: Campus01
     building*: Building7000
-    system*: Room103
+    system*: Room202
     local timezone: US/Eastern
     building type: Medium office
     operator: Operator B
