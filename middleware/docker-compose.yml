@@ -56,10 +56,9 @@ services:
       - ./start.sh:/usr/local/bin/start.sh
     command: ["bash", "/usr/local/bin/start.sh"]
     environment:
-      # overrides the agent configs' BOPTEST url
       BOPTEST_URL: ${BOPTEST_URL:-}
     extra_hosts:
-      - "host.docker.internal:host-gateway"   # Linux: reach a BOPTEST on the host
+      - "host.docker.internal:host-gateway"
     expose:
       - "5000"
     restart: unless-stopped

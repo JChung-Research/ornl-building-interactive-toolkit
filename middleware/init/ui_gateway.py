@@ -63,8 +63,8 @@ u_frontend_configured: set = set()  # system_ids that have been configured by fr
 reported_systems: set = set()
 t_bldg: Dict[str, Dict[str, Any]] = {}
 
-# Time stamp of the readings, also used for the schedule: BOPTEST's simulated time when sent; otherwise the wall
-# clock, or with TIME_ACCELERATOR > 1 a stepped clock per system that advances TIME_STEP s per reading.
+# Reading time, also for schedules: BOPTEST time if sent, else the wall clock
+# (TIME_ACCELERATOR > 1: per-system clock, +TIME_STEP s per reading).
 # Set in the ui service's environment; middleware/docker-compose.yml sets none.
 timestamp = datetime.now(timezone.utc)  # last reading's time stamp; also reported to the web server
 _time_accelerator_val = int(os.environ.get('TIME_ACCELERATOR') or '1')
